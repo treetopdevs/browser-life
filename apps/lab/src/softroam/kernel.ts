@@ -112,6 +112,19 @@
  * copies her mother's weights and, with chance `pulseMut` (default 0.1), one of them moves by 16. A founder made with `found` starts with the
  * still network (every weight 0 but the one from the 127 to go, at 64: full thrust, no flex, no signal), under which the world moves exactly as without `pulse`;
  * `setPulse` gives a one-cell founder another. The census adds `pulsing` (live cells whose A or B moved by 8 or more in the last stage) and `pulseGo`.
+ * Triangle probe (2026-12-03; optional, absent from every start before it, so those worlds run the old path with no new draw). `sier` (1 to 4,
+ * call it k) is a growth rule written by hand, a test of whether a body can build and hold a nested shape; it replaces the plan table for every
+ * body. A lattice place (x, y), counted from the cell that founded the body (0, 0), is legal when 0 <= x < 2^k, 0 <= y < 2^k and x AND y is 0: the
+ * Sierpinski triangle of 3^k places, three copies of the one a size smaller around an opening. In the division stage every cell holding two
+ * birth stores is ready, whatever its plan says. It goes through the four lattice directions in an order of its own (a turn of the list on
+ * `roamHash(seed, 0, cid, 68)`, so the same for the cell's whole life) and keeps a daughter at the first that is legal, not held by its body and
+ * not blocked, as a plan's kept daughter is made (half the store, the mother link, braces); the daughter is plain and has the mother's plan. A
+ * blocked place is only skipped: the next legal one is tried, and the cell tries again next step. A ready cell with no legal place left free
+ * around it lets a one-cell body go instead, toward the first direction in its order that leads off the triangle (x or y below 0, or x + y at
+ * least 2^k, never into one of the openings), is not held and is not blocked, under releaseMin, releaseGap and the seal as any release; the new
+ * body starts at (0, 0) under the same rule. Which places are held is read from the live cells as the stage starts, so the place of a cell that
+ * died is free again. A piece that parts keeps its places and regrows the rest of the triangle around them. `sierBlocked` (not in the census
+ * or the digest) counts ready cells that had a legal place free in the lattice and found every such place blocked (a blocked release is not counted).
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -330,6 +343,14 @@ export interface SoftRoamConfig {
   pulseFlex?: number;
   /** Chance (0 to 1, default 0.1) that one weight of a daughter's network moves by 16. Needs pulse. */
   pulseMut?: number;
+  /** Triangle probe. Whole, 1 to 4: every body grows the Sierpinski triangle of 3^sier cells instead of its plan (see the header). */
+  sier?: number;
+}
+
+/** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
+export function softSierLegal(k: number, x: number, y: number): boolean {
+  const n = 1 << k;
+  return x >= 0 && y >= 0 && x < n && y < n && (x & y) === 0;
 }
 
 export function defaultSoftRoamConfig(): SoftRoamConfig {
@@ -394,6 +415,7 @@ const CH_LEAF = 64;
 const CH_PATCH_SUN = 65;
 const CH_LIFT = 66;
 const CH_PULSE = 67;
+const CH_SIER = 68;
 /** Most cells above a leaf that shade it. */
 const SHADE_MAX = 8;
 /** Inner pulse: inputs and outputs of a cell's network, and the weight that is a gain of one. */
@@ -650,6 +672,8 @@ export class SoftRoamWorld {
   patches = 0;
   travel = 0;
   releasesHeld = 0;
+  /** Triangle probe: ready cells with a legal place free in the lattice that found every such place blocked (cumulative; not in the census or the digest). */
+  sierBlocked = 0;
   /** Cumulative matter earned by leaves, and scheduled patches the dark turned away (exact host integers). */
   leafIncome = 0;
   patchesSkipped = 0;
@@ -683,6 +707,8 @@ export class SoftRoamWorld {
   private readonly sightN: number;
   private readonly fearN: number;
   private readonly relMinN: number;
+  /** Triangle probe: the depth k, 0 when off. */
+  readonly sierN: number;
   private readonly relGapN: number;
   private readonly leafOn: boolean;
   private readonly healOn: boolean;
@@ -956,6 +982,7 @@ export class SoftRoamWorld {
     this.depthShadeQ8 = q16(cfg.depthShade ?? 0.25, 'depthShade') >>> 8;
     if (cfg.pulse !== undefined && cfg.pulse !== true) throw new Error('pulse is true or absent');
     this.pulseOn = cfg.pulse === true;
+    this.sierN = cfg.sier === undefined ? 0 : whole(cfg.sier, 'sier', 1, 4);
     for (const k of ['pulseThrust', 'pulseFlex', 'pulseMut'] as const) if (cfg[k] !== undefined && !this.pulseOn) throw new Error(`${k} needs pulse`);
     this.pulseThrustQ8 = q16(cfg.pulseThrust ?? 0.5, 'pulseThrust') >>> 8;
     this.pulseFlexQ8 = q16(cfg.pulseFlex ?? 0.25, 'pulseFlex', 32768) >>> 8;
@@ -2839,6 +2866,23 @@ export class SoftRoamWorld {
     return f;
   }
 
+  private readonly spot = new Int32Array(4);
+  /** Where a daughter of c in lattice direction d is born: the offset (ox, oy) one body length off and the wrapped position (px, py). */
+  private spotOf(c: number, d: number): void {
+    const f = this.frameOf(c);
+    let ux = f[0];
+    let uy = f[1];
+    const turns = (d - f[2]) & 3;
+    for (let k = 0; k < turns; k++) { const tmp = ux; ux = -uy; uy = tmp; }
+    const ox = Math.trunc(ux / 16);
+    const oy = Math.trunc(uy / 16);
+    const s = this.spot;
+    s[0] = ox;
+    s[1] = oy;
+    s[2] = this.wrap(this.x[c] + ox);
+    s[3] = this.wrap(this.y[c] + oy);
+  }
+
   private mutateGenes(c: number, to: number): void {
     const seed = this.cfg.seed;
     const t = this.step;
@@ -2914,7 +2958,7 @@ export class SoftRoamWorld {
     const ready: number[] = [];
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
-      if (this.store[c] >= 2 * cfg.birthStore && (this.plans[this.pid[c]][this.mode[c]] & 15) < PLAN_REST) ready.push(c);
+      if (this.store[c] >= 2 * cfg.birthStore && (this.sierN > 0 || (this.plans[this.pid[c]][this.mode[c]] & 15) < PLAN_REST)) ready.push(c);
     }
     if (ready.length === 0) return;
     ready.sort((a, b) => roamHash(seed, t, this.cid[a], CH_ORDER) - roamHash(seed, t, this.cid[b], CH_ORDER) || this.cid[a] - this.cid[b]);
@@ -2938,29 +2982,66 @@ export class SoftRoamWorld {
       }
     }
     let relBodies = 0;
+    const sier = this.sierN;
     for (const c of ready) {
       const entry = this.plans[this.pid[c]][this.mode[c]];
-      const act = entry & 15;
-      const d = (this.orient[c] + (act & 3)) & 3;
-      const tgx = this.gx[c] + DX[d];
-      const tgy = this.gy[c] + DY[d];
-      if (this.offsetMap.has(this.offKey(this.body[c], tgx, tgy))) {
-        // The lattice place is already held by this body: a kept daughter counts as done.
-        if (act < 4) this.mode[c] = (entry >>> 8) & 15;
-        continue;
+      let act = entry & 15;
+      let d = (this.orient[c] + (act & 3)) & 3;
+      let tgx = this.gx[c] + DX[d];
+      let tgy = this.gy[c] + DY[d];
+      let ox = 0;
+      let oy = 0;
+      let px = 0;
+      let py = 0;
+      if (sier > 0) {
+        // Triangle probe: the first usable place in the cell's own order of directions, a kept daughter while a legal place is free.
+        if (this.freeN === 0 || this.nextCid > 0xffffffff) continue;
+        const turn = roamHash(seed, 0, this.cid[c], CH_SIER) & 3;
+        let open = false;
+        let got = false;
+        for (let pass = 0; pass < 2 && !got; pass++) {
+          // Pass 0: legal places; pass 1 (only when none is free): places off the triangle, for a release.
+          if (pass === 1 && open) break;
+          for (let j = 0; j < 4; j++) {
+            const dd = (turn + j) & 3;
+            const ax = this.gx[c] + DX[dd];
+            const ay = this.gy[c] + DY[dd];
+            const fits = pass === 0 ? softSierLegal(sier, ax, ay) : ax < 0 || ay < 0 || ax + ay >= 1 << sier;
+            if (!fits || this.offsetMap.has(this.offKey(this.body[c], ax, ay))) continue;
+            if (pass === 0) open = true;
+            this.spotOf(c, dd);
+            if (this.blockedAt(this.spot[2], this.spot[3], this.depthN > 0 ? this.level[c] : 0)) continue;
+            d = dd;
+            tgx = ax;
+            tgy = ay;
+            ox = this.spot[0];
+            oy = this.spot[1];
+            px = this.spot[2];
+            py = this.spot[3];
+            act = pass === 0 ? 0 : 4;
+            got = true;
+            break;
+          }
+        }
+        if (!got) {
+          if (open) this.sierBlocked++;
+          continue;
+        }
+      } else {
+        if (this.offsetMap.has(this.offKey(this.body[c], tgx, tgy))) {
+          // The lattice place is already held by this body: a kept daughter counts as done.
+          if (act < 4) this.mode[c] = (entry >>> 8) & 15;
+          continue;
+        }
+        // Everything below needs a free slot; the held case above does not.
+        if (this.freeN === 0 || this.nextCid > 0xffffffff) continue;
+        this.spotOf(c, d);
+        ox = this.spot[0];
+        oy = this.spot[1];
+        px = this.spot[2];
+        py = this.spot[3];
+        if (this.blockedAt(px, py, this.depthN > 0 ? this.level[c] : 0)) continue;
       }
-      // Everything below needs a free slot; the held case above does not.
-      if (this.freeN === 0 || this.nextCid > 0xffffffff) continue;
-      const f = this.frameOf(c);
-      let ux = f[0];
-      let uy = f[1];
-      const turns = (d - f[2]) & 3;
-      for (let k = 0; k < turns; k++) { const tmp = ux; ux = -uy; uy = tmp; }
-      const ox = Math.trunc(ux / 16);
-      const oy = Math.trunc(uy / 16);
-      const px = this.wrap(this.x[c] + ox);
-      const py = this.wrap(this.y[c] + oy);
-      if (this.blockedAt(px, py, this.depthN > 0 ? this.level[c] : 0)) continue;
       const keep = act < 4;
       if (!keep && (this.relMinN > 0 || this.relGapN > 0)) {
         const l = this.body[c];
@@ -2979,9 +3060,10 @@ export class SoftRoamWorld {
       this.mutateGenes(c, to);
       this.orient[to] = d;
       this.made[to] = this.mode[c];
-      this.kind[to] = this.kinds ? (entry >>> 12) & 3 : KIND_PLAIN;
-      this.tough[to] = this.toughOn ? entry >>> 14 : 0;
-      this.mode[c] = (entry >>> 8) & 15;
+      // Under `sier` the plan is not read: every daughter is plain, modes stay 0 and the plan is copied as it is (no plan draw).
+      this.kind[to] = this.kinds && sier === 0 ? (entry >>> 12) & 3 : KIND_PLAIN;
+      this.tough[to] = this.toughOn && sier === 0 ? entry >>> 14 : 0;
+      if (sier === 0) this.mode[c] = (entry >>> 8) & 15;
       this.divisions++;
       this.events.births.push(to);
       // bornStep is the world step at which the daughter first exists (the step after the one that made her); 0 is only a founder.
@@ -2989,8 +3071,8 @@ export class SoftRoamWorld {
       this.newTargets.push(px, py);
       if (this.depthN > 0) this.newTargetLv.push(this.level[c]);
       if (keep) {
-        this.pid[to] = this.copyPlan(c, this.planMutQ16 >>> 3);
-        this.mode[to] = (entry >>> 4) & 15;
+        this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16 >>> 3);
+        this.mode[to] = sier > 0 ? 0 : (entry >>> 4) & 15;
         this.mother[to] = c;
         this.gx[to] = tgx;
         this.gy[to] = tgy;
@@ -3003,7 +3085,7 @@ export class SoftRoamWorld {
         this.offsetMap.set(this.offKey(this.body[to], tgx, tgy), to);
         this.braceNew(to, c);
       } else {
-        this.pid[to] = this.copyPlan(c, this.planMutQ16);
+        this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16);
         this.mode[to] = 0;
         this.mother[to] = -1;
         this.gx[to] = 0;

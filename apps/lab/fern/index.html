@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="description" content="One colony in the first jar, with polymer that holds cells in place: spots, rings, fingers and blocks of stripes, depending on how food reaches it." />
+  <title>Pinned patterns · Cadence Garden</title>
+  <link rel="canonical" href="https://cadence.garden/fern/" />
+</head>
+<body class="fern-page">
+  <a class="skip" href="#main">Skip to the two jars</a>
+  <!--site:header-->
+  <!--site:trail-->
+  <main id="main">
+    <section class="intro">
+      <p class="eyebrow">The first jar · two extra rules · a place to watch</p>
+      <h1>Spots, rings, fingers and stripes</h1>
+      <p class="caption">Both jars below start from the same single colony on the same seed. In the left jar, polymer holds a cell in place: the more polymer a cell has, the less it moves. The right jar runs the first jar’s rules unchanged, so you can see what the one extra rule does. What the colony draws depends on how food reaches it. Stir the food evenly and it grows a core with rings of spots and fingers. Let the food seep in on its own and it grows blocks of parallel stripes.</p>
+      <p class="scope-note"><strong>What we were after, and did not get:</strong> a form that repeats inside itself at a smaller size, the way a fern’s frond is made of small fronds. Every pattern here has one width, set by how far a cell senses its neighbours. The rules are the first jar’s, with optional additions written in <code>docs/rules.md</code>; matter is counted exactly, and the GPU and CPU versions of the two main rules match bit for bit in our test cases.</p>
+    </section>
+    <section class="intro found" aria-labelledby="found-h">
+      <h2 id="found-h">What we found</h2>
+      <p class="scope-note"><strong>Pinned patterns in the jar</strong> <span class="found-label">Exploratory · 4 Dec</span> With polymer made to hold cells in place, one colony in the first jar draws spots, rings, fingers or blocks of stripes, depending on how food reaches it. Every pattern has one width. The form we were looking for, one pattern inside another at a smaller size, did not appear. Seeds 1 and 2 only, judged by eye, with no bar set first.</p>
+      <p class="found-more"><a href="/story/#chapter-10">Read where it sits in the story</a>, or see the full write-up in <a href="/research/">the journal</a>.</p>
+    </section>
+
+    <section class="setups" aria-labelledby="setups-h">
+      <h2 id="setups-h">Start from</h2>
+      <div class="setup-row" role="group" aria-label="Starting setups (each restarts the run)">
+        <button type="button" data-setup="stripes">Stripes</button>
+        <button type="button" data-setup="rings">Core, rings and fingers</button>
+        <button type="button" data-setup="lean">Almost starving</button>
+        <button type="button" data-setup="layers">Stripes inside loops</button>
+        <button type="button" data-setup="mixed">Mixed textures</button>
+      </div>
+      <p class="help" id="setup-why" aria-live="polite"></p>
+    </section>
+
+    <p class="help" id="engine"></p>
+    <p class="error" id="error" role="alert"></p>
+
+    <section class="stage">
+      <div class="transport" role="group" aria-label="Playback">
+        <button id="play" class="primary" type="button">Pause</button>
+        <button id="one" type="button">One step</button>
+        <button id="restart" type="button">Start again</button>
+        <span class="count">step <strong id="step-count">0</strong></span>
+        <span class="count"><strong id="rate">0</strong> steps a second</span>
+      </div>
+      <div class="panes">
+        <figure>
+          <canvas id="left" width="256" height="256" role="img" aria-label="Left jar: polymer holds cells in place"></canvas>
+          <figcaption><strong>Polymer holds cells in place.</strong> <span id="left-info"></span></figcaption>
+        </figure>
+        <figure>
+          <canvas id="right" width="256" height="256" role="img" aria-label="Right jar: the first jar’s rules unchanged"></canvas>
+          <figcaption><strong>The first jar’s rules, unchanged.</strong> <span id="right-info"></span></figcaption>
+        </figure>
+      </div>
+
+      <fieldset class="group">
+        <legend>Show</legend>
+        <div class="row">
+          <label><input type="radio" name="view" value="biomass" checked /> living matter</label>
+          <label><input type="radio" name="view" value="nutrient" /> food</label>
+          <label><input type="radio" name="view" value="polymer" /> polymer</label>
+          <label><input type="radio" name="view" value="pin" /> hold strength</label>
+          <label><input type="radio" name="view" value="rings" /> sensing shape</label>
+        </div>
+        <p class="help">The last two views only show something when the matching box under “Let it be inherited” is ticked. Hold strength: blue cells are held firmly, green ones as the founder was, orange ones are free to move. Sensing shape: red, green and blue are how much weight a cell gives to its near, middle and far neighbours, so the founder is olive and a patch of another colour is a lineage that senses differently.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>How food reaches the colony</legend>
+        <div class="row">
+          <label>food per cell <input id="food" type="range" min="2" max="64" step="1" /> <output id="food-v"></output></label>
+          <label>how fast food spreads <input id="diff" type="range" min="10" max="200" step="5" /> <output id="diff-v"></output></label>
+        </div>
+        <div class="row">
+          <label><input id="stir" type="checkbox" /> stir the left jar’s food</label>
+          <label><input id="stir-right" type="checkbox" /> stir the right jar’s food</label>
+          <label>every <input id="stir-every" type="number" min="1" value="50" /> steps</label>
+        </div>
+        <p class="help">Less food means a smaller, sparser body; stirred, we have seen a colony hold down to 3 per cell. Food spreads at 200 in the first jar; slower spreading starves the middle of a colony sooner. Stirring spreads all the food evenly over the jar every so many steps, without adding or removing any. It is our hand, not a rule of the world, and it is what turns a curling band into spots.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>The extra rules (left jar only)</legend>
+        <div class="row">
+          <label>hold <input id="pin" type="range" min="0" max="64" step="1" /> <output id="pin-v"></output></label>
+          <label>shade <input id="shade" type="range" min="0" max="128" step="1" /> <output id="shade-v"></output></label>
+        </div>
+        <p class="help">Hold is the rule that makes the patterns. A small number holds cells firmly and gives fingers and stripes; a large one holds weakly and leaves only rings of spots; off removes the rule. Shade stops waste turning back into food under a thick colony. On its own it changed nothing we could see, and it is off in most setups.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Let it be inherited (left jar only)</legend>
+        <div class="row">
+          <label><input id="pin-gene" type="checkbox" /> each cell inherits its own hold strength</label>
+          <label><input id="reach" type="checkbox" /> each cell inherits its own sensing shape</label>
+          <label>copying errors <select id="mut-rate"><option value="429497">as in the first jar</option><option value="5000000">12 times as often</option><option value="50000000">120 times as often</option><option value="500000000" selected>1,200 times as often</option></select></label>
+        </div>
+        <p class="help">With a box ticked, daughters copy the trait from their mothers with occasional errors, so lineages drift apart. Inherited hold strength spreads into patches but the width of the pattern does not follow it. Inherited sensing shape does change the pattern, but only when copying errors are far more common than in the first jar: at 1,200 times, neighbouring lineages draw spots, rings and stripes of different widths side by side. If both boxes are ticked, sensing shape wins. The error rate applies to both jars, and only while a box is ticked.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Size and seed</legend>
+        <div class="row">
+          <label>jar <select id="size"><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="512">512 × 512</option></select></label>
+          <label>how far a cell senses <select id="radius"><option value="3">3 cells</option><option value="5">5 cells</option><option value="9">9 cells</option></select></label>
+          <label>seed <input id="seed" type="number" min="1" value="1" /></label>
+        </div>
+        <p class="help">A bigger jar gives the pattern room and takes longer. The sensing distance sets the width of every spot and stripe. We have only looked at seeds 1 and 2; any other seed is one nobody has seen.</p>
+      </fieldset>
+    </section>
+    <!--site:onward-->
+  </main>
+  <!--site:footer-->
+  <script type="module" src="/src/fern/page.ts"></script>
+</body>
+</html>

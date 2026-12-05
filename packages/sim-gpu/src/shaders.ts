@@ -454,10 +454,36 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     dy += ((i32((mot >> 8u) & 0xffu) - 128) * gain) / 256;
   }
   dx = clamp(dx, -DMAX, DMAX);
-  dy = clamp(dy, -DMAX, DMAX);
+  dy = clamp(dy, -DMAX, DMAX);${polyPinWgsl(c)}
   disp[i] = u32(dx + 64) | (u32(dy + 64) << 8u);
 }
 `;
+}
+
+// Fern probe (WorldConfig.polyPinK, docs/rules.md "Fern probe"), as pinDisp in sim-ref: after the clamp
+// d becomes d * K / (K + min(P, 16383)), i32 division truncating toward zero like divi. |d| <= 64, so
+// |d| * K < 2^22. Spliced in only when the key is set, so a config without it compiles to the same
+// text as before the key existed.
+function polyPinWgsl(c: WorldConfig): string {
+  if (c.polyPinK === undefined) return "";
+  return `
+  // Polymer pinning (WorldConfig.polyPinK): reads this cell's pre-flow P, as m() does.
+  let pinP = poly(i);${c.polyPinGene === undefined ? `
+  let pinK = ${i(c.polyPinK)};` : `
+  // Heritable pin strength (WorldConfig.polyPinGene), as pinKOf in sim-ref.
+  let pinK = clamp(${i(c.polyPinK)} + extractBits(bitcast<i32>(select(genome[G_PARAM1 + i], REF_PARAM1, NEUTRAL)), 8u, 8u), 1, 65535);`}
+  dx = (dx * pinK) / (pinK + pinP);
+  dy = (dy * pinK) / (pinK + pinP);`;
+}
+
+// Fern probe (WorldConfig.abioShadeK), as shadeLight in sim-ref: the abiotic recycling line's light is
+// floor(L * K / (K + m)), m = min(B + P, 16383) from react's input buffer (the post-transport state,
+// not this cell's B and P after its own reactions). L * K <= 255 * 65535 < 2^24 and K + m < 2^17, all
+// u32. Spliced in only when the key is set (the same text as before otherwise).
+function abioLightWgsl(c: WorldConfig): string {
+  if (c.abioShadeK === undefined) return "L";
+  const K = u(c.abioShadeK);
+  return `(L * ${K}) / (${K} + min(cells[CH_B + i] + cells[CH_P + i], 16383u))`;
 }
 
 export function transportShader(c: WorldConfig): string {
@@ -690,7 +716,7 @@ fn add64(lo: u32, hi: u32, v: u32) {
 }
 
 fn mutate(i: u32, which: u32, deltaRnd: u32) {
-  let slot = which % (NN_BYTES + 3u + SHAPE_RINGS);
+  let slot = which % (NN_BYTES + 3u + SHAPE_RINGS${c.polyPinGene === undefined ? "" : ` + ${c.polyPinGene}u`});
   var delta = i32(deltaRnd % u32(2 * MUT_STEP + 1)) - MUT_STEP;
   if (delta == 0) { delta = 1; }
   if (slot < NN_BYTES) {
@@ -713,7 +739,14 @@ fn mutate(i: u32, which: u32, deltaRnd: u32) {
     let p1 = genome[G_PARAM1 + i];
     let gain = clamp(i32(p1 & 0xffu) + delta, 0, 255);
     genome[G_PARAM1 + i] = (p1 & 0xffffff00u) | u32(gain);
-  } else {
+  }${c.polyPinGene === undefined ? "" : ` else if (true) {
+    // Pin offset (WorldConfig.polyPinGene), as mutateInPlace in sim-ref.
+    let p1 = genome[G_PARAM1 + i];
+    var sd = delta >> 2u;
+    if (sd == 0) { sd = select(-1, 1, delta > 0); }
+    let v = clamp(extractBits(bitcast<i32>(p1), 8u, 8u) + sd, ${Math.max(-127, 1 - c.polyPinK!)}, 127);
+    genome[G_PARAM1 + i] = (p1 & ~0xff00u) | ((u32(v) & 0xffu) << 8u);
+  }`} else {
     // Ring weight offset (WorldConfig.shapeReach), as mutateInPlace in sim-ref.
     let k = slot - (NN_BYTES + 3u);
     let sh = (k + 1u) * 8u;
@@ -906,7 +939,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     E -= q; hadd(q);
     q = mul_frac(S, K_SDECAY, 16u, draw(base, RND_SDECAY));
     S -= q; hadd(q);
-    let ta = mul_frac(C, L, 8u, draw(base, RND_ABIO1));
+    let ta = mul_frac(C, ${abioLightWgsl(c)}, 8u, draw(base, RND_ABIO1));
     q = min(C, mul_frac(ta, K_ABIO, 16u, draw(base, RND_ABIO2)));
     C -= q; A += q; hadd(q * (E_C - E_A)); F[FX_ABIO] = q;
 

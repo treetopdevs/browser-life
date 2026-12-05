@@ -46,6 +46,7 @@ export const CHAPTERS: Chapter[] = [
   { n: 7, short: "Sharper questions", question: "What exactly are we asking?" },
   { n: 8, short: "A body of its own", question: "Can a world hold real individuals?" },
   { n: 9, short: "Going to the food", question: "What if a body has to go to its food?" },
+  { n: 10, short: "Back to the first jar", question: "Can a simple rule make the jar draw at more than one size?" },
 ];
 
 export const ENTRIES: Entry[] = [
@@ -274,6 +275,11 @@ export const ENTRIES: Entry[] = [
   { chapter: 9, card: "Soft Roam 3D: off the floor in a water column", label: "Measured", date: "28 Nov",
     answer: "In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 82 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.",
     sources: ["docs/softroam-2026-11-25/NOTE-6.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
+
+  // 10 · Back to the first jar
+  { chapter: 10, card: "Pinned patterns in the jar", label: "Exploratory", date: "4 Dec",
+    answer: "With polymer made to hold cells in place, one colony in the first jar draws spots, rings, fingers or blocks of stripes, depending on how food reaches it. Every pattern has one width. The form we were looking for, one pattern inside another at a smaller size, did not appear. Seeds 1 and 2 only, judged by eye, with no bar set first.",
+    sources: ["docs/fractal-2026-12-03/NOTE.md"], pages: [{ href: "/fern/", text: "Pinned patterns" }] },
 ];
 
 /** Pages you can run or watch. Explorations and prototypes: a place to look, not evidence. */

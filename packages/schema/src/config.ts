@@ -417,6 +417,42 @@ export interface WorldConfig {
    */
   geneDrive?: number;
   /**
+   * Fern probe (docs/rules.md "Fern probe"; exploratory; CPU reference and GPU, golden cases fern*). Shaded
+   * abiotic recycling: the light the C -> A recycling line uses becomes floor(L * K / (K + m)), m the
+   * cell's capped post-transport B + P, so a dense mat's interior recycles little and starves. Integer
+   * 1..65535; 2D only. Absent from `defaultConfig()` for the same hashing reason as `adhesion`.
+   */
+  abioShadeK?: number;
+  /**
+   * Fern probe, like `abioShadeK`. Polymer pinning: after flow's clamp each displacement
+   * component d becomes d * K / (K + min(P, 16383)), truncating toward zero, so polymer-rich cells
+   * barely move. Integer 1..65535; 2D only. Absent from `defaultConfig()`.
+   */
+  polyPinK?: number;
+  /**
+   * Heritable pin strength (docs/rules.md "Fern probe"; exploratory). With it, a cell's pin constant is
+   * clamp(polyPinK + o, 1, 65535), o the signed byte 1 of its genome's PARAM1 (0 in empty cells and in every
+   * genome made without the key), and mutation gains this many extra slots (after the motility gain), each
+   * nudging o by the quarter step sigma uses, kept in max(-127, 1 - polyPinK)..127. Integer 1..255 (more slots
+   * = the pin gene mutates more often). Only with `polyPinK`; 2D only; exclusive with `shapeReach` and `scales`
+   * (the same byte). Absent from `defaultConfig()`.
+   */
+  polyPinGene?: number;
+  /**
+   * Scales probe (docs/rules.md "Scales probe"; exploratory, CPU reference only, the GPU refuses it). The growth
+   * response is evaluated at `scales` distances: octave j samples the RULE_VERSION 1 kernel's taps at (dx << j,
+   * dy << j), so radii R, 2R (and 4R), and U is the truncated weighted mean of the octaves' G values. The weights are
+   * heritable: bytes 1..3 of PARAM1 are signed offsets from `scaleWeights` (as `shapeReach` offsets its rings), one
+   * mutation slot per octave. Integer 2 or 3; 2D only; exclusive with `shapeReach` and `genes` (the same bytes).
+   * Absent from `defaultConfig()` for the same hashing reason as `adhesion`.
+   */
+  scales?: number;
+  /**
+   * The scales probe's default octave weights (one byte each, `scales` of them, the first >= 1): what empty cells,
+   * the neutral shadow and a genome with zero offsets express. Only with `scales`; absent = SCALE_BASE each.
+   */
+  scaleWeights?: number[];
+  /**
    * The slab (rung 1b, docs/3d-rung1b-plan-2026-10-23.md): present, the world is one tileW x tileH tile that is
    * `tileD` layers deep (a multiple of 4 up to 32, or 64 for the jar; x and y wrap, z is closed), run by the slab rules (RefSim3 / GpuSim3) with the
    * 49-word genome of layout3d.ts. Absent from `defaultConfig()`, so every 2D config hashes as before.
@@ -741,6 +777,9 @@ export function validateConfig(c: WorldConfig): string[] {
     ["pondExport", POND_EXPORT_RANGE],
     ["tileD", [4, 64] as Range],
     ["lightK", [1, 65536] as Range],
+    ["abioShadeK", [1, 65535] as Range],
+    ["polyPinK", [1, 65535] as Range],
+    ["polyPinGene", [1, 255] as Range],
   ] as const) {
     const v = c[key];
     if (v === undefined) continue;
@@ -799,6 +838,47 @@ export function validateConfig(c: WorldConfig): string[] {
   errs.push(...validateSlab(c));
   errs.push(...validateRps(c));
   errs.push(...validateLevers(c));
+  errs.push(...validateScales(c));
+  if (c.polyPinGene !== undefined) {
+    if (c.polyPinK === undefined) errs.push("polyPinGene is set only with polyPinK");
+    if (c.shapeReach !== undefined || c.scales !== undefined) errs.push("polyPinGene is exclusive with shapeReach and scales (both use PARAM1 byte 1)");
+    if (isSlab(c)) errs.push("polyPinGene is not defined for a slab (tileD set)");
+  }
+  // The fern probe's keys have no slab rule (RefSim3 would ignore them).
+  for (const key of FERN_KEYS) if (c[key] !== undefined && isSlab(c)) errs.push(`${key} is not defined for a slab (tileD set)`);
+  return errs;
+}
+
+/** The fern probe's optional keys (docs/rules.md "Fern probe"): CPU reference only, refused by the GPU simulator. */
+export const FERN_KEYS = ["abioShadeK", "polyPinK"] as const satisfies readonly (keyof WorldConfig)[];
+
+/** The scales probe's optional keys (docs/rules.md "Scales probe"): CPU reference only, refused by the GPU simulator. */
+export const SCALE_KEYS = ["scales", "scaleWeights"] as const satisfies readonly (keyof WorldConfig)[];
+/** Default weight of every octave under WorldConfig.scales (room for mutStep-sized nudges either way). */
+export const SCALE_BASE = 64;
+
+/** The scales probe's default octave weights, three entries (the third 0 when `scales` is 2); [] without the key. */
+export function scaleWeightsOf(c: Pick<WorldConfig, "scales" | "scaleWeights">): number[] {
+  if (c.scales === undefined) return [];
+  const w = c.scaleWeights ?? Array.from({ length: c.scales }, () => SCALE_BASE);
+  return [w[0], w[1], c.scales > 2 ? w[2] : 0];
+}
+
+function validateScales(c: WorldConfig): string[] {
+  if (c.scales === undefined) return c.scaleWeights === undefined ? [] : ["scaleWeights is set only with scales"];
+  const errs: string[] = [];
+  if (c.scales !== 2 && c.scales !== 3) return ["scales must be 2 or 3"];
+  // The widest octave's taps reach (kernelRadius << (scales - 1)) and must not wrap onto themselves.
+  if ((c.kernelRadius << (c.scales - 1)) * 2 + 1 > Math.min(c.tileW, c.tileH)) errs.push(`scales ${c.scales} needs (kernelRadius << ${c.scales - 1}) * 2 + 1 <= min(tileW, tileH)`);
+  const w = c.scaleWeights;
+  if (w !== undefined) {
+    const byte = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 255;
+    if (!Array.isArray(w) || w.length !== c.scales || !w.every(byte)) errs.push("scaleWeights must be `scales` integers in 0..255");
+    else if (w[0] < 1) errs.push("scaleWeights[0] must be at least 1 (the weights' sum is never zero)");
+  }
+  if (c.shapeReach !== undefined) errs.push("scales and shapeReach are exclusive (both use PARAM1 bytes 1..3)");
+  if (c.genes !== undefined) errs.push("scales and genes are exclusive (both use PARAM1 byte 3)");
+  for (const key of SCALE_KEYS) if (c[key] !== undefined && isSlab(c)) errs.push(`${key} is not defined for a slab (tileD set)`);
   return errs;
 }
 

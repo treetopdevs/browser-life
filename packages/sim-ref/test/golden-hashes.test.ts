@@ -69,6 +69,14 @@ const PINNED: Record<number, Record<string, string>> = {
     // pins; every pin above is untouched.
     "genes-drive": "b6b4127aa58f0771",
     "genes-drive-bounds": "6b4fe0eb8c8c68a2",
+    // Fern probe (WorldConfig.abioShadeK and polyPinK, optional, absent elsewhere; docs/rules.md "Fern
+    // probe"): three new cases with their own pins, GPU and CPU bit for bit; every pin above is untouched.
+    fern: "9b10d1be89bb17ea",
+    "fern-extremes-1": "187313777805ce33",
+    "fern-extremes-65535": "c6fc355df2d211d7",
+    // Heritable pin strength (WorldConfig.polyPinGene, optional, absent elsewhere): one new case, GPU and CPU
+    // bit for bit; every pin above is untouched.
+    "fern-pin-gene": "678399f16e274ed3",
     // The slab (rung 1b, WorldConfig.tileD, RefSim3 / GpuSim3): new cases only, each with its own pin; every
     // pin above is untouched. Hashes are the GPU and CPU runs, which match bit for bit.
     "slab-default-32x32x8": "2a30968587fd834c",

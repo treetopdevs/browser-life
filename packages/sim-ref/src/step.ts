@@ -32,6 +32,7 @@ import {
   buildKernel,
   buildShapeKernel,
   shapeRings,
+  scaleWeightsOf,
   cellBase,
   cellCount,
   clampi,
@@ -221,6 +222,14 @@ export class RefSim {
     const c = this.cfg;
     const shape = this.shape;
     const conv3 = [0, 0, 0];
+    const scales = c.scales ?? 0;
+    const sw = scaleWeightsOf(c);
+    // Capped mass per cell, read once per pass under scales (an exact shortcut: `mass` is pure).
+    let massOf: Uint32Array | null = null;
+    if (scales) {
+      massOf = new Uint32Array(this.n);
+      for (let i = 0; i < this.n; i++) massOf[i] = this.mass(cells, i);
+    }
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
         const i = y * this.W + x;
@@ -232,6 +241,12 @@ export class RefSim {
           mu = p0 & 0xffff;
           sigma = p0 >>> 16;
           ringBytes = genome[G.PARAM1 * this.n + i] >>> 8;
+        }
+        if (scales) {
+          // Scales probe (WorldConfig.scales, CPU-only; absent = RULE_VERSION 1): the same growth
+          // response at radii R, 2R (, 4R), mixed by the genome's heritable octave weights.
+          this.U[i] = this.scaleAffinity(x, y, massOf!, mu > 4095 ? 4095 : mu, clampi(sigma, 1, 1023), ringBytes, sw);
+          continue;
         }
         let u: number;
         if (shape) {
@@ -260,11 +275,38 @@ export class RefSim {
     }
   }
 
+  /**
+   * U under WorldConfig.scales: octave j's density is RULE_VERSION 1's kernel density with every tap
+   * (dx, dy) sampled at (dx << j, dy << j), and U = trunc(sum a_j G(u_j) / sum a_j) (divi, so G and
+   * -G mix symmetrically). a_j is `scaleWeight` of the config default and the genome's offset byte
+   * j + 1 of PARAM1; an octave of weight 0 is skipped, which changes nothing.
+   */
+  private scaleAffinity(x: number, y: number, massOf: Uint32Array, mu: number, sigma: number, ringBytes: number, sw: number[]): number {
+    const { taps, count, sum } = this.kernel;
+    const scales = this.cfg.scales!;
+    let num = 0, den = 0;
+    for (let j = 0; j < scales; j++) {
+      const a = scaleWeight(sw[j], ringBytes >>> (8 * j), j);
+      if (a === 0) continue;
+      let conv = 0;
+      for (let k = 0; k < count; k++) {
+        const t = this.nb(x, y, taps[k * 4] << j, taps[k * 4 + 1] << j);
+        conv = addu(conv, mulu(taps[k * 4 + 2], massOf[t]));
+      }
+      let u = divu(mulu(divu(conv, sum), 1024), this.cfg.massUnit);
+      if (u > 4095) u = 4095;
+      num += a * growth(u, mu, sigma);
+      den += a;
+    }
+    return divi(num, den);
+  }
+
   private flow(): void {
     const { cells, genome } = this.state;
     const c = this.cfg;
     const U = this.U;
     const n = this.n;
+    const pinK = c.polyPinK;
     for (let y = 0; y < this.H; y++) {
       for (let x = 0; x < this.W; x++) {
         const i = y * this.W + x;
@@ -307,6 +349,15 @@ export class RefSim {
         const dmax = 64 - c.spread;
         dx = clampi(dx, -dmax, dmax);
         dy = clampi(dy, -dmax, dmax);
+        // Polymer pinning (WorldConfig.polyPinK, CPU-only probe; absent = RULE_VERSION 1):
+        // polymer-rich cells barely move. Reads this cell's pre-flow P, as gM does.
+        if (pinK !== undefined) {
+          const p = this.poly(cells, i);
+          // Heritable pin strength (WorldConfig.polyPinGene): this cell's own K, from its genome.
+          const K = c.polyPinGene === undefined ? pinK : pinKOf(pinK, (this.refWords ? this.refWords[G.PARAM1] : genome[G.PARAM1 * n + i]) >>> 8);
+          dx = pinDisp(dx, K, p);
+          dy = pinDisp(dy, K, p);
+        }
         this.disp[i] = (dx + 64) | ((dy + 64) << 8);
       }
     }
@@ -501,6 +552,7 @@ export class RefSim {
     const geneFlip = c.geneFlip ?? 0;
     const geneDrive = c.geneDrive ?? 0;
     const masks = geneMasks(c);
+    const shadeK = c.abioShadeK;
 
     for (let yy = 0; yy < this.H; yy++) {
       for (let xx = 0; xx < this.W; xx++) {
@@ -660,7 +712,13 @@ export class RefSim {
         E -= q; heat += q;
         q = mulFrac(S, c.kSDecay, 16, draw(base, RND.SDECAY));
         S -= q; heat += q;
-        const t = mulFrac(C, L, 8, draw(base, RND.ABIO1));
+        // Shaded recycling (WorldConfig.abioShadeK, CPU-only probe; absent = RULE_VERSION 1): the
+        // light this line uses falls under bound mass. m is the cell's capped post-transport B + P
+        // (the react input snapshot, as the slab light reads), not the values after this cell's
+        // reactions: it depends on nothing computed this pass, and on no other cell. Only this
+        // line sees the shade; photosynthesis and the light sensor keep L. No new draw.
+        const Lab = shadeK === undefined ? L : shadeLight(L, shadeK, this.mass(cells, i));
+        const t = mulFrac(C, Lab, 8, draw(base, RND.ABIO1));
         q = Math.min(C, mulFrac(t, c.kAbio, 16, draw(base, RND.ABIO2)));
         C -= q; A += q; heat += q * (c.eC - c.eA); F[FX.abio] = q;
 
@@ -756,6 +814,15 @@ export function shapeDensity(conv: ArrayLike<number>, ringSum: ArrayLike<number>
   return u > 4095 ? 4095 : u;
 }
 
+/**
+ * An octave's weight under WorldConfig.scales: the config default `base` plus the genome's signed
+ * offset byte, clamped to 0..255, and at least 1 for octave 0 so the weights never sum to zero.
+ * Bounds: three weights <= 255 times |G| <= 256 sum to < 2^18.
+ */
+export function scaleWeight(base: number, offByte: number, j: number): number {
+  return clampi(base + s8(offByte), j === 0 ? 1 : 0, 255);
+}
+
 /** Polynomial Lenia growth: 2(1 - (u-mu)^2 / 9 sigma^2)^4 - 1, as i32 in [-256, 256]. */
 /**
  * Draw threshold for a mutation given `newB` synthesised quanta: newB·mutRate,
@@ -786,6 +853,27 @@ export function sobelGrad(ne: number, e: number, se: number, nw: number, w: numb
   const gx = ne + 2 * e + se - (nw + 2 * w + sw);
   const gy = sw + 2 * s + se - (nw + 2 * n + ne);
   return [gx, gy];
+}
+
+/**
+ * Shaded abiotic light (WorldConfig.abioShadeK): floor(L * K / (K + m)), m the capped bound mass
+ * (<= 16383). L * K <= 255 * 65535 < 2^24 and K + m < 2^17, and the result is <= L.
+ */
+export function shadeLight(L: number, K: number, m: number): number {
+  return divu(mulu(L, K), K + m);
+}
+
+/**
+ * Pinned displacement (WorldConfig.polyPinK): d * K / (K + p), truncating toward zero (divi) so
+ * the rule stays mirror-symmetric. |d| <= 64, so |d| * K < 2^22; |result| <= |d|, inside the clamp.
+ */
+/** A cell's pin constant under WorldConfig.polyPinGene: base K plus the genome's signed offset byte, in 1..65535. */
+export function pinKOf(base: number, offByte: number): number {
+  return clampi(base + s8(offByte), 1, 65535);
+}
+
+export function pinDisp(d: number, K: number, p: number): number {
+  return divi(d * K, K + p);
 }
 
 /**
@@ -852,8 +940,9 @@ export function flipGene(genome: Uint32Array, n: number, i: number, c: WorldConf
 }
 
 export function mutateInPlace(genome: Uint32Array, n: number, i: number, c: WorldConfig, which: number, deltaRnd: number): void {
-  // Under WorldConfig.shapeReach each kernel ring adds one slot after the motility gain.
-  const slot = which % (NN_BYTES + 3 + shapeRings(c));
+  // Under WorldConfig.shapeReach each kernel ring adds one slot after the motility gain; under
+  // WorldConfig.scales (exclusive with it) each octave weight does. Absent, the modulus is unchanged.
+  const slot = which % (NN_BYTES + 3 + shapeRings(c) + (c.scales ?? 0) + (c.polyPinGene ?? 0));
   let delta = (deltaRnd % (2 * c.mutStep + 1)) - c.mutStep;
   if (delta === 0) delta = 1;
   if (slot < NN_BYTES) {
@@ -874,6 +963,21 @@ export function mutateInPlace(genome: Uint32Array, n: number, i: number, c: Worl
     const p1 = genome[G.PARAM1 * n + i];
     const gain = clampi((p1 & 0xff) + delta, 0, 255);
     genome[G.PARAM1 * n + i] = ((p1 & 0xffffff00) | gain) >>> 0;
+  } else if (c.polyPinGene !== undefined) {
+    // Pin offset (WorldConfig.polyPinGene; exclusive with shapeReach and scales): sigma's quarter step.
+    const p1 = genome[G.PARAM1 * n + i];
+    const sd = delta >> 2 === 0 ? (delta > 0 ? 1 : -1) : delta >> 2;
+    const v = clampi(s8(p1 >>> 8) + sd, Math.max(-127, 1 - c.polyPinK!), 127);
+    genome[G.PARAM1 * n + i] = ((p1 & ~0xff00) | ((v & 0xff) << 8)) >>> 0;
+  } else if (c.scales !== undefined) {
+    // Octave weight offset, kept inside the range where it still changes the expressed weight
+    // (scaleWeight's 0..255, 1.. for octave 0) and inside a signed byte.
+    const k = slot - (NN_BYTES + 3);
+    const sh = (k + 1) * 8;
+    const base = scaleWeightsOf(c)[k];
+    const p1 = genome[G.PARAM1 * n + i];
+    const v = clampi(s8(p1 >>> sh) + delta, Math.max(-127, (k === 0 ? 1 : 0) - base), Math.min(127, 255 - base));
+    genome[G.PARAM1 * n + i] = ((p1 & ~(0xff << sh)) | ((v & 0xff) << sh)) >>> 0;
   } else {
     // Ring weight offset: the two near rings may fall to weight 0 (offset -SHAPE_BASE), the far ring starts there.
     const k = slot - (NN_BYTES + 3);

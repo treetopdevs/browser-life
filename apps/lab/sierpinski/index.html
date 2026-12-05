@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Triangle probe (dev)</title>
+  <style>
+    :root { color-scheme: light dark; font: 15px/1.45 system-ui, sans-serif; }
+    body { margin: 0; padding: 16px 20px 32px; background: #f3f1ec; color: #222; }
+    @media (prefers-color-scheme: dark) { body { background: #15191d; color: #ddd; } }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    p { max-width: 62rem; margin: 4px 0 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 10px 0; }
+    label { display: inline-flex; gap: 6px; align-items: center; }
+    input[type='number'] { width: 5rem; }
+    button { padding: 4px 12px; }
+    .stage { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    canvas { width: 640px; height: 640px; max-width: 100%; image-rendering: pixelated; border: 1px solid #8884; }
+    .readout { font-variant-numeric: tabular-nums; min-width: 16rem; }
+    .readout div { margin: 2px 0; }
+    #error { color: #b33; }
+  </style>
+</head>
+<body>
+  <h1>Triangle probe</h1>
+  <p>Look for three small copies of the triangle around an opening, then three of those around a bigger opening, and whether a body keeps them
+    as it moves and its cells wear out. The triangle rule is written by us on purpose: every body grows it instead of a plan of its own, as a
+    test of whether a body here can build and hold a nested shape at all.</p>
+  <div class="row">
+    <label>Stage <select id="stage">
+      <option value="lone">one founder, ample food</option>
+      <option value="garden">in the garden</option>
+    </select></label>
+    <label>Depth k <select id="k">
+      <option value="1">1 (3 cells)</option>
+      <option value="2">2 (9 cells)</option>
+      <option value="3" selected>3 (27 cells)</option>
+      <option value="4">4 (81 cells)</option>
+    </select></label>
+    <label>Seed <input id="seed" type="number" min="0" step="1" value="1" /></label>
+    <label>Speed <select id="speed">
+      <option value="1">1 step a frame</option>
+      <option value="4" selected>4 steps a frame</option>
+      <option value="16">16 steps a frame</option>
+      <option value="64">64 steps a frame</option>
+    </select></label>
+    <label><input id="lattice" type="checkbox" checked /> colour cells by place in the triangle</label>
+  </div>
+  <div class="row">
+    <button id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <span id="settings"></span>
+  </div>
+  <div class="stage">
+    <canvas id="view" width="640" height="640"></canvas>
+    <div class="readout">
+      <div>Step <span id="step">0</span></div>
+      <div>Largest body <span id="largest">0</span> cells</div>
+      <div>Triangle places it holds <span id="filled">0</span></div>
+      <div>Bodies <span id="bodies">0</span>, cells <span id="cells">0</span></div>
+      <div id="legend"></div>
+      <div id="error"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/sierpinski/page.ts"></script>
+</body>
+</html>

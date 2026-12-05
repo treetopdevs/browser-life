@@ -1,0 +1,59 @@
+/*
+ * The /fern/ page on the lab's shared tokens: warm paper by day (default), dusk by night.
+ * Mirrors apps/lab/src/softroam3d/style.css; the two jar canvases stay dark in both themes.
+ */
+@import "../tokens.css";
+
+.fern-page { line-height: 1.5; }
+.fern-page a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.fern-page :is(a, button, input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.fern-page main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; padding-bottom: 48px; }
+.fern-page [hidden] { display: none !important; }
+
+.fern-page button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.fern-page button:hover { background: var(--hover); }
+.fern-page button.primary { min-width: 5.5em; border-color: var(--sun); background: var(--sun); color: var(--accent-ink); }
+.fern-page button.primary:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+.fern-page button[aria-pressed="true"] { border-color: var(--sun); background: var(--sun-soft); }
+.fern-page select, .fern-page input[type="number"] { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: .875rem; }
+.fern-page input[type="number"] { width: 6em; }
+.fern-page input[type="range"] { accent-color: var(--sun); vertical-align: middle; }
+.fern-page input[type="checkbox"], .fern-page input[type="radio"] { accent-color: var(--sun); }
+
+.fern-page .intro { max-width: 78ch; padding: 12px 0 8px; }
+.fern-page .eyebrow { margin: 0; color: var(--sun-ink); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.fern-page h1 { margin: 6px 0 12px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+.fern-page h2 { margin: 8px 0; font-size: 1.125rem; letter-spacing: -.01em; }
+.fern-page .caption { margin: 0 0 12px; color: var(--text); font-size: .9375rem; }
+.fern-page .scope-note { margin: 12px 0; padding: 10px 14px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .875rem; }
+.fern-page .scope-note code { font-family: var(--mono); font-size: .82em; }
+.fern-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--text); font-size: .75rem; white-space: nowrap; }
+.fern-page .found-more { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
+.fern-page .help { max-width: 86ch; margin: 8px 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.fern-page .error { margin: 8px 0; color: var(--error); font-size: .875rem; font-weight: 600; }
+.fern-page .error:empty { display: none; }
+
+.fern-page .setups { margin: 8px 0 4px; }
+.fern-page .setup-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fern-page #setup-why { min-height: 3em; color: var(--text); font-size: .875rem; }
+
+.fern-page .stage { margin: 12px 0 0; }
+.fern-page .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.fern-page .count { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.fern-page .count strong { color: var(--text); }
+.fern-page .panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fern-page figure { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.fern-page canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius); background: #111; image-rendering: pixelated; }
+.fern-page figcaption { margin-top: 8px; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.fern-page figcaption strong { color: var(--text); }
+
+.fern-page .group { min-width: 0; margin: 16px 0 0; padding: 10px 14px 6px; border: 1px solid var(--line-soft); border-radius: var(--radius-lg); }
+.fern-page legend { padding: 0 6px; font-size: .8125rem; font-weight: 700; }
+.fern-page .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 4px 0; font-size: .875rem; }
+.fern-page .row label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fern-page output { min-width: 2.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .fern-page main { width: calc(100% - 32px); }
+  .fern-page .panes { grid-template-columns: 1fr; }
+}

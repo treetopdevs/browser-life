@@ -15,7 +15,7 @@
     <!--site:header-->
     <main id="main">
       <section class="page-intro shell">
-        <p class="eyebrow">The journal · updated <time datetime="2026-11-26">26 Nov 2026</time></p>
+        <p class="eyebrow">The journal · updated <time datetime="2026-12-04">4 Dec 2026</time></p>
         <h1>Chasing the signs of life.</h1>
         <p
           class="lede">Sun-followers, comet-like blobs, worms and labyrinths: the promising moments are shaping the next experiments. We’re looking for what makes those behaviours possible, then trying to amplify them. This journal keeps three things apart: what we saw, what we measured, and what we hope. New here? <a href="/story/">The story so far</a> tells these results in order, and <a href="/experiments/">the experiments index</a> lists every one with its sources.</p>
@@ -532,12 +532,22 @@
             <p class="fine">Measured: four seeds (11, 23, 37 and 58), one year and one history each, rules we wrote. Not shown: that the buoyancy gene is why life stays up. Three one-year controls ran afterwards on seed 11 alone: with buoyancy switched off, 70% of cells were still off the floor at the end; with every founder started on the floor, 83%; with thrust off, 92%, but of a world that ended the year with 184 cells, where the other two ended with about 4,000. All three would pass the bar, so on that seed none of the three is needed to keep life up. What does keep it up is not tested; no run took the falling food away. Among the four gate runs the lowest reading was 0.304, on seed 58 in the first 1,000 steps while the founders settled; after that every seed stayed at 0.41 or more. This column and the three-level world differ in more than depth, so the two floor shares are not one change apart. The world can be watched on <a href="/softroam3d/">Soft Roam 3D’s page</a>, which needs WebGPU.</p>
           </div>
         </article>
+        <article class="evidence-card">
+          <span class="state measured">Exploratory · 4 Dec</span>
+          <h2>Pinned patterns in the jar</h2>
+          <div>
+            <p>A side trip back to the first jar, with a question from another angle: can a small change to its rules make a colony draw the same kind of form at more than one size, one inside another, the way a fern’s frond is made of small fronds? We added one optional rule, that polymer holds a cell in place: the more polymer a cell has, the less it moves. Then we grew one colony in the middle of an empty jar, on seeds 1 and 2. What it drew depended on how food reached it. With the food stirred evenly every 50 steps, the colony grew a dense core, rings of spots round it and a comb of fingers, where the same world without the rule grew an even lattice of spots. The stirred pattern held down to 3 food per cell, a fifth of where we started. With the food left to seep in at the jar’s own speed, the colony grew blocks of parallel stripes, and in a jar 512 cells wide, over 40,000 steps, blocks of stripes inside loops inside an outer ring. A second rule, which shades the recycling of waste under a thick colony, changed nothing we could see on its own.</p>
+            <p class="fine">Exploratory: seeds 1 and 2 only, one history each, read by eye from stills, with no bar set first and nothing counted. The answer to the question is no. Every spot, finger and stripe is one width, set by how far a cell senses its neighbours, and the stripes inside loops inside a ring are three kinds of feature of that one width, not one form at three sizes. Three tries at a second width: reading the growth response at several distances blurred the spots, in short runs; letting each cell inherit its own hold strength spread that strength into patches without changing any width; and letting each cell inherit the shape of its sensing broke the stripes into neighbouring territories of spots, rings and thicker blobs, side by side and not nested, and only with copying errors 1,200 times as common as in the jar. The stripes run along the grid’s axes, which may be the square grid showing through; we did not check. Stirring is our hand, not a rule of the world. We stopped adding rules to the jar here. The colony can be watched on <a href="/fern/">its own page</a>.</p>
+          </div>
+        </article>
       </section>
       <section class="shell prose-grid">
         <div class="aside-label">Day by day</div>
         <div class="prose">
           <h2>How we got here</h2>
           <ol class="log" role="list">
+            <li><time datetime="2026-12-04">4 Dec</time><span><a href="/fern/">The pinned patterns get a page of their own</a>: two jars side by side, one with the rule and one without, with five setups to start from. A place to watch, not a result.</span></li>
+            <li><time datetime="2026-12-04">4 Dec</time><span>Back in the first jar, a rule that lets polymer hold cells in place makes one colony draw spots, rings, fingers or blocks of stripes, depending on how food reaches it. The form we were after, one pattern inside another at a smaller size, did not appear. Seeds 1 and 2, by eye. Exploratory.</span></li>
             <li><time datetime="2026-11-28">28 Nov</time><span><a href="/softroam3d/">Soft Roam 3D gets a page of its own</a>: the water column on WebGPU, stepping on the GPU or the CPU, with a button that checks one against the other. A place to watch, not a result.</span></li>
             <li><time datetime="2026-11-28">28 Nov</time><span>Soft Roam goes into a water column 32 tiles deep, with sinking food and a buoyancy gene. On four seeds not looked at before, 82 to 85% of cells are off the floor at the year’s end, over a bar set first. On one of those seeds, 70% still stay up with the gene switched off. Measured.</span></li>
             <li><time datetime="2026-11-28">28 Nov</time><span><a href="/softroam/">Soft Roam’s page</a> gains a tilted 3D tank view of the same flat world. A way of looking, not a result.</span></li>

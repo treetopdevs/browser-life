@@ -79,6 +79,22 @@ function irregularPolymerField(c: WorldConfig): WorldState {
 }
 
 /**
+ * The fern probe at its bounds (WorldConfig.abioShadeK, polyPinK): `irregularPolymerField` (P past the 16383 cap in
+ * most cells, so B + P is capped too, with signed, non-power-of-two Sobel gradients) plus waste C in every cell, so
+ * the shaded recycling line has work everywhere, and a few cells with no bound mass at all (m = 0, p = 0: the
+ * unshaded, unpinned branch).
+ */
+function fernExtremesField(c: WorldConfig): WorldState {
+  const s = irregularPolymerField(c);
+  const n = c.tileW * c.tileH;
+  for (let i = 0; i < n; i++) {
+    s.cells[CH.C * n + i] = 4096 + ((53 * i) % 4096);
+    if (i % 7 === 0) s.cells[CH.B * n + i] = s.cells[CH.P * n + i] = 0;
+  }
+  return s;
+}
+
+/**
  * The M3 founders with kernel ring offsets planted (WorldConfig.shapeReach),
  * so every branch of shapeDensity runs from step 0: neutral; near rings
  * reweighted; the inner ring at weight 0 with the far ring on; neutral near
@@ -683,6 +699,44 @@ export function goldenCases(): GoldenCase[] {
           }
         return s;
       },
+      steps: 20,
+      every: 5,
+    },
+    {
+      // Fern probe (WorldConfig.abioShadeK and polyPinK, docs/rules.md "Fern probe"): the M3 founders in
+      // contact with mutation, so polymer builders pin and bodies shade the recycling of their own waste.
+      name: "fern",
+      cfg: defaultConfig({ ...base, seed: 109, mutRate: 60_000_000, abioShadeK: 16, polyPinK: 64 }),
+      init: (c) => m3World(c, 12, 32, 64),
+      steps: 120,
+      every: 30,
+    },
+    {
+      // Heritable pin strength (WorldConfig.polyPinGene): as "fern" with a low base K, 40 pin slots and a high
+      // mutation rate, so pin offsets mutate, clamp at 1 - K and cells flow under their own K.
+      name: "fern-pin-gene",
+      cfg: defaultConfig({ ...base, seed: 131, mutRate: 600_000_000, abioShadeK: 16, polyPinK: 8, polyPinGene: 40 }),
+      init: (c) => m3World(c, 12, 32, 64),
+      steps: 120,
+      every: 30,
+    },
+    {
+      // Fern probe at its bounds, K = 1 for both keys: B + P and P past the 16383 caps in most cells with
+      // waste everywhere, full light (L = 255), dtQ at its max and massUnit at its min so displacements sit
+      // on the clamp. At K = 1 a cell with any polymer barely moves, so "fern-extremes-65535" carries the
+      // truncation of large negative displacements.
+      name: "fern-extremes-1",
+      cfg: defaultConfig({ tileW: 16, tileH: 16, kernelRadius: 3, seed: 113, lightMode: "uniform", lightBase: 100, lightAmp: 155, kAbio: 65535, dtQ: 1024, massUnit: 16, abioShadeK: 1, polyPinK: 1 }),
+      init: fernExtremesField,
+      steps: 20,
+      every: 5,
+    },
+    {
+      // As "fern-extremes-1" with K = 65535 for both keys: L * K = 255 * 65535 and K + m = 65535 + 16383 at
+      // the bounds in docs/rules.md, and |d| * K at 64 * 65535.
+      name: "fern-extremes-65535",
+      cfg: defaultConfig({ tileW: 16, tileH: 16, kernelRadius: 3, seed: 127, lightMode: "uniform", lightBase: 100, lightAmp: 155, kAbio: 65535, dtQ: 1024, massUnit: 16, abioShadeK: 65535, polyPinK: 65535 }),
+      init: fernExtremesField,
       steps: 20,
       every: 5,
     },

@@ -89,6 +89,18 @@ export async function requestDevice(gpu: GPU, cfg?: WorldConfig): Promise<GPUDev
   return adapter.requestDevice({ requiredLimits: limits, requiredFeatures });
 }
 
+/**
+ * Optional keys that exist only in the CPU reference: no WGSL implements them, so a config carrying one
+ * is refused rather than stepped without it. The fern probe's abioShadeK and polyPinK left this list
+ * when shaders.ts gained them (golden cases "fern" and "fern-extremes-*").
+ */
+const CPU_ONLY_KEYS: readonly (keyof WorldConfig)[] = ["scales", "scaleWeights"];
+
+export function refuseCpuOnly(cfg: WorldConfig): void {
+  const keys = CPU_ONLY_KEYS.filter((k) => cfg[k] !== undefined);
+  if (keys.length) throw new Error(`GpuSim does not implement ${keys.join(" and ")} (a CPU-only key): step this config with RefSim`);
+}
+
 /** Throws if the ledger overflowed or crossed the accepted ceiling (LEDGER_MAX = 2^63). */
 function checkLedger(L: Uint32Array): void {
   if (L[LEDGER.FLAGS] & FLAG_LEDGER_OVERFLOW) throw new Error("ledger overflow: a 64-bit total wrapped; the run is invalid");
@@ -244,6 +256,7 @@ export class GpuSim {
 
   static async create(device: GPUDevice, state: WorldState): Promise<GpuSim> {
     if (isSlab(state.cfg)) throw new Error("GpuSim runs the 2D rules: a slab config (tileD set) needs the slab simulator");
+    refuseCpuOnly(state.cfg);
     const errs = validateState(state);
     if (errs.length) throw new Error(`invalid state: ${errs.join("; ")}`);
     const cfg = state.cfg;
@@ -274,6 +287,7 @@ export class GpuSim {
 
   upload(state: WorldState): void {
     if (isSlab(state.cfg)) throw new Error("GpuSim runs the 2D rules: a slab config (tileD set) needs the slab simulator");
+    refuseCpuOnly(state.cfg);
     const errs = validateState(state);
     if (errs.length) throw new Error(`invalid state: ${errs.join("; ")}`);
     const q = this.device.queue;

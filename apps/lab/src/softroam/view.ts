@@ -1920,6 +1920,20 @@ export interface SoftRoamFrame {
   readouts: SoftRoamReadouts;
   /** The sky for the time readout: the day and year lengths in steps (0 for none), how far through each it is (0 to 1), the year's light as a share of midsummer's, and the mean light over the arena. */
   sky: { day: number; year: number; dayShare: number; yearShare: number; yearLight: number; meanLight: number };
+  /** Only in a world with the kernel's `sier` (the dev page /sierpinski/): five numbers a live cell, where it is drawn (tiles), its lattice place and its body label. */
+  sier?: Float32Array;
+}
+
+/** The `sier` field of a frame: each live cell's drawn position at `alpha` (tiles), lattice place (gx, gy) and body label. */
+export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array {
+  const out: number[] = [];
+  const at = [0, 0];
+  for (let c = 0; c < world.cap; c++) {
+    if (!world.alive[c]) continue;
+    softCellPosition(world, c, alpha, at);
+    out.push(at[0], at[1], world.gx[c], world.gy[c], world.body[c]);
+  }
+  return Float32Array.from(out);
 }
 
 export type SoftRoamToWorker =
@@ -2011,6 +2025,8 @@ export class SoftRoamSession {
     const pixels = this.spare ?? new Uint8ClampedArray(side * side * 4);
     this.spare = null;
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);
+    // The triangle probe's page reads where each cell sits in its body's lattice; every other world's frame is as it was.
+    if (this.world.sierN > 0) return { ...base, pixels, sier: softSierCells(this.world, alpha) };
     return { ...base, pixels };
   }
 }

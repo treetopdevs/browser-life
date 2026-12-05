@@ -96,7 +96,7 @@ describe("the story's live jars", () => {
   });
 
   it("each prototype page says what its results found, in the ledger's words, and links back", () => {
-    for (const page of ["bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d"]) {
+    for (const page of ["bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d", "fern"]) {
       const html = readFileSync(`${lab}${page}/index.html`, "utf8");
       const rows = ENTRIES.filter((e) => e.pages?.some((p) => p.href === `/${page}/`));
       expect(rows.length, page).toBeGreaterThan(0);
@@ -116,7 +116,7 @@ describe("the story's live jars", () => {
         }
       }
       expect(html.match(/class="found-label"/g), page).toHaveLength(rows.length);
-      expect(html, page).toContain(`href="/story/#chapter-${page.startsWith("softroam") ? 9 : 8}"`);
+      expect(html, page).toContain(`href="/story/#chapter-${page === "fern" ? 10 : page.startsWith("softroam") ? 9 : 8}"`);
       expect(html, page).toContain('href="/research/"');
       expect(html, page).not.toMatch(/noindex|not linked from the site/);
     }
@@ -190,7 +190,7 @@ describe("the story's live jars", () => {
 describe("the story page", () => {
   it("tells three acts in order, each chapter inside its act", () => {
     const order = [...story.matchAll(/<section class="(?:act|shell prose-grid)" id="((?:act|chapter)-\d+)">/g)].map((m) => m[1]);
-    expect(order).toEqual(["act-1", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "act-2", "chapter-8", "act-3", "chapter-9"]);
+    expect(order).toEqual(["act-1", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "act-2", "chapter-8", "act-3", "chapter-9", "chapter-10"]);
   });
 
   it("keeps one h1, acts as h2 and chapter questions as h3", () => {

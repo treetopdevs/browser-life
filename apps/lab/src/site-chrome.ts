@@ -40,6 +40,7 @@ export const CHAPTERS: Chapter[] = [
   { id: "chapter-7", label: "7 · Sharper questions" },
   { id: "chapter-8", label: "8 · A body of its own" },
   { id: "chapter-9", label: "9 · Going to the food" },
+  { id: "chapter-10", label: "10 · Back to the first jar" },
 ];
 
 /**
@@ -90,6 +91,8 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "Bodies of joined cells that glide, bend, heal and turn as one toward their food. The world we are in now." },
   { path: "/softroam3d/", name: "Soft Roam 3D", chapter: "chapter-9",
     line: "Soft Roam in a water column: springs between cells, sinking food, and a buoyancy gene each body inherits." },
+  { path: "/fern/", name: "Pinned patterns", chapter: "chapter-10",
+    line: "One colony in the first jar, with polymer that holds cells in place: spots, rings, fingers and stripes." },
   { path: "/particles/", name: "Particle playground",
     line: "Attraction, renewable food, inherited movement and mutation: little lives moving together." },
   { path: "/spatial/", name: "Spatial particle worlds",
@@ -131,7 +134,7 @@ export interface LabWorld {
 }
 
 export const LAB_WORLDS: LabWorld[] = [
-  { path: "/lab/", short: "The jar", open: "Open the jar", tries: [], also: [],
+  { path: "/lab/", short: "The jar", open: "Open the jar", tries: [], also: ["/fern/"],
     setups: [
       { name: "Even light", href: "/lab/?world=spots", why: "The simplest jar. Watch biomass condense into spots that grow, split and drift." },
       { name: "Patchwork seasons", href: "/lab/?world=seasons", why: "A checkerboard of light with a season every 4,000 steps. Press 8 for the Light view and watch the season turn." },

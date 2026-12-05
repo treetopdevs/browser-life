@@ -244,6 +244,7 @@ export default defineConfig({
       dropgenes: r("./dropgenes/index.html"),
       softroam: r("./softroam/index.html"),
       softroam3d: r("./softroam3d/index.html"),
+      fern: r("./fern/index.html"),
       hungryShapes: r("./hungry-shapes/index.html"),
       foodBands: r("./food-bands/index.html"),
       matter: r("./matter/index.html"),
