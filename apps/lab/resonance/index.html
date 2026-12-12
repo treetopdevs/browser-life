@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Resonance · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/resonance/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to experiment</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="intro">
+      <div><h1>Resonance</h1><span class="tag">2D experiment</span></div>
+      <p>Can a pulse help grow the paths it travels? Watch the bright fronts move through living tissue and across gaps.</p>
+    </header>
+    <div class="bench">
+      <section class="stage" aria-label="World">
+        <div class="transport">
+          <button id="play" type="button">Play</button>
+          <button id="step" type="button">Step</button>
+          <button id="skip" type="button">+100</button>
+          <select id="speed" aria-label="Target ticks per second">
+            <option value="15">15 t/s</option><option value="60">60 t/s</option>
+            <option value="180" selected>180 t/s</option><option value="480">480 t/s</option>
+          </select>
+          <span class="tick">Tick <b id="tick">0</b></span>
+        </div>
+        <div class="field">
+          <canvas id="world" width="800" height="800" tabindex="0" role="application" aria-label="Resonance world. Arrow keys move the probe, Enter applies the selected tool, plus and minus change zoom." aria-describedby="hint">Requires canvas.</canvas>
+          <p id="failure" role="alert" hidden></p>
+        </div>
+        <div class="under">
+          <select id="view" aria-label="View">
+            <option value="life">Living tissue</option>
+            <option value="field">Signed signal</option>
+            <option value="food">Available food</option>
+            <option value="pin">Polymer</option>
+            <option value="traits">Inherited traits</option>
+            <option value="rate">Recent pulses</option>
+          </select>
+          <div class="segments" aria-label="Zoom" id="zoom">
+            <button type="button" value="1" aria-pressed="true">1×</button>
+            <button type="button" value="2" aria-pressed="false">2×</button>
+            <button type="button" value="4" aria-pressed="false">4×</button>
+          </div>
+        </div>
+        <p class="note" id="legend"></p>
+      </section>
+      <aside class="controls panel">
+        <form id="setup">
+          <h2>Start a world</h2>
+          <div class="split">
+            <label>Seed<input name="seed" type="number" required min="0" max="4294967295" step="1"></label>
+            <label>Food per site<input name="food" type="number" required min="1" max="64" step="1"></label>
+          </div>
+          <label>Starting patches
+            <select name="founders">
+              <option value="1">One in the centre</option><option value="12">12 patches</option><option value="28">28 patches</option>
+            </select>
+          </label>
+          <label>Field reception
+            <select name="feedback">
+              <option value="local">Local feedback</option><option value="contact">Contact only</option>
+              <option value="shifted">Shifted by half a world</option>
+            </select>
+          </label>
+          <label class="check"><input name="mutate" type="checkbox"> Allow mutations</label>
+          <button class="wide" id="restart">Restart world</button>
+          <p class="note" id="current"></p>
+        </form>
+        <section>
+          <h2>In your hand</h2>
+          <div id="tools">
+            <button value="inspect" aria-pressed="true">Inspect</button><button value="spark" aria-pressed="false">Spark</button>
+            <button value="block" aria-pressed="false">Insulate</button><button value="unblock" aria-pressed="false">Unblock</button>
+            <button value="cut" aria-pressed="false">Cut tissue</button>
+          </div>
+          <p class="note" id="hint"></p>
+          <p class="note" id="action" role="status"></p>
+          <p class="note" id="sparks"></p>
+        </section>
+      </aside>
+      <aside class="readings panel">
+        <section>
+          <h2>Pulse activity</h2>
+          <div class="count"><b id="pulses">0</b> firings in <span id="window">0</span> ticks</div>
+          <canvas id="trace" width="500" height="144" role="img" aria-label="Firing events per tick"></canvas>
+          <div class="scale"><span id="peak">Peak 0</span><span>Now</span></div>
+          <dl>
+            <div><dt>Living sites</dt><dd id="living"></dd></div>
+            <div><dt>Trait combinations</dt><dd id="variants"></dd></div>
+            <div><dt>Matter residual</dt><dd id="balance"></dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2>Totals since planting</h2>
+          <dl>
+            <div><dt>All firings</dt><dd id="all-fires"></dd></div>
+            <div><dt>Contact triggers</dt><dd id="contacts"></dd></div>
+            <div><dt>Field triggers</dt><dd id="field-fires"></dd></div>
+            <div><dt>Sites grown</dt><dd id="growth"></dd></div>
+            <div><dt>Field-led growth</dt><dd id="fGrowth"></dd></div>
+            <div><dt>Natural losses</dt><dd id="loss"></dd></div>
+            <div><dt>Sites cut</dt><dd id="cuts"></dd></div>
+            <div><dt>Mutations</dt><dd id="changes"></dd></div>
+            <div><dt>Waste recycled</dt><dd id="recycled"></dd></div>
+            <div><dt>Waste produced</dt><dd id="produced"></dd></div>
+          </dl>
+          <p class="note">A full reserve or spark takes priority over contact, then the field.</p>
+        </section>
+        <section>
+          <h2>Probe <span id="position"></span></h2>
+          <p class="note" id="tissue"></p>
+          <dl>
+            <div><dt>Food / reserve</dt><dd id="stocks"></dd></div>
+            <div><dt>Polymer / waste</dt><dd id="pins"></dd></div>
+            <div><dt>Local signal</dt><dd id="signal"></dd></div>
+            <div id="remote" hidden><dt>Remote signal</dt><dd id="sample"></dd></div>
+            <div><dt>Last pulse gaps</dt><dd id="intervals"></dd></div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+    <details>
+      <summary>How it works and what to try</summary>
+      <div class="notes">
+        <div><h2>Follow a wave</h2><p>Living sites store food. Once ready, they can fire on contact or a rising signal. A full reserve also fires. A pulse spends reserve on polymer, waste and sometimes new tissue. Polymer makes uptake faster and slows loss. Light recycles waste in open water. Pulse gaps follow a location across tissue loss and regrowth.</p></div>
+        <div><h2>Break a connection</h2><p>Pause on a narrow path. Insulate a strip to stop contact and signal crossing its edges. Food still moves through. Unblock to reconnect it. Cutting turns tissue, polymer and reserve into waste, included in Waste produced. Edges wrap in both directions.</p></div>
+        <div><h2>Compare a seed</h2><p>Restart with the same seed and change only field reception. Contact only ignores the signal. Shifted reception reads it 80 rows away even when insulated. New growth copies uptake, sensitivity and polymer investment with occasional changes. Repeated rhythms alone cannot establish collective evolution.</p></div>
+      </div>
+    </details>
+  </main>
+  <script type="module" src="/src/resonance/page.ts"></script>
+</body>
+</html>
