@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Countercurrent · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/countercurrent/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to experiment</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="intro">
+      <h1>Countercurrent</h1>
+      <p>Moving matter builds electrical paths. Each pulse leaves a wake that steers the next wave of matter away.</p>
+    </header>
+    <div class="bench">
+      <section class="stage" aria-label="World">
+        <div class="transport">
+          <button id="play">Play</button>
+          <button id="step">Step</button>
+          <button id="skip">+512</button>
+          <select id="speed" aria-label="Target ticks per second">
+            <option value="10">10 t/s</option><option value="45" selected>45 t/s</option>
+            <option value="120">120 t/s</option><option value="480">480 t/s</option>
+          </select>
+          <span class="tick">Tick <b id="tick">0</b></span>
+        </div>
+        <div class="field">
+          <canvas width="960" height="960" tabindex="0" id="world" role="application" aria-label="Countercurrent world. Arrow keys move the probe. Enter applies the tool. Plus and minus change zoom." aria-describedby="hint"></canvas>
+          <p id="failure" role="alert" hidden></p>
+        </div>
+        <div class="under">
+          <select id="view" aria-label="View">
+            <option value="flow">Flow</option>
+            <option value="matter">Matter only</option>
+            <option value="front">Electric fronts</option>
+            <option value="trail">Trail</option>
+            <option value="wake">Wake</option>
+            <option value="traits">Steering traits</option>
+          </select>
+          <div id="zoom" class="row" role="group" aria-label="Zoom">
+            <button value="1" aria-pressed="true">1×</button><button value="2" aria-pressed="false">2×</button>
+            <button value="4" aria-pressed="false">4×</button>
+          </div>
+        </div>
+        <p class="note" id="legend"></p>
+      </section>
+      <aside class="panel controls">
+        <section class="switches">
+          <h2>Steering</h2>
+          <label class="check"><input type="checkbox" id="trail" checked>Follow trails</label>
+          <label class="check"><input type="checkbox" id="wake" checked>Avoid the wake</label>
+          <p class="note">Changes take effect immediately. Try turning off wake avoidance.</p>
+        </section>
+        <section class="brushes">
+          <h2>In your hand</h2>
+          <div id="tools" class="split">
+            <button value="inspect" aria-pressed="true">Inspect</button><button value="spark" aria-pressed="false">Spark</button>
+            <button value="trail" aria-pressed="false">Draw trail</button><button value="wake" aria-pressed="false">Draw wake</button>
+            <button value="erase" aria-pressed="false">Clear fields</button>
+          </div>
+          <p class="note" id="hint"></p>
+          <p class="note" id="action" role="status"></p>
+        </section>
+        <form id="setup">
+          <h2>Start a world</h2>
+          <div class="split">
+            <label>Seed<input name="seed" type="number" required min="0" max="4294967295" value="1"></label>
+            <label>Matter units<input name="units" type="number" required min="1" max="32768" value="4800"></label>
+          </div>
+          <label>Starting positions
+            <select name="start"><option value="cloud">Scattered</option><option value="centre">Central patch</option></select>
+          </label>
+          <label class="check"><input type="checkbox" name="mutate" checked>Allow mutations</label>
+          <label class="check"><input type="checkbox" name="bridge" checked>Conduct across gaps</label>
+          <button id="restart">Restart world</button>
+          <p class="note" id="current"></p>
+          <button type="button" id="late">Open tick 594,372</button>
+          <p class="note" id="loading" role="status"></p>
+        </form>
+      </aside>
+      <aside class="panel readings">
+        <section>
+          <h2>Where is the matter?</h2>
+          <div class="maps">
+            <figure><canvas width="120" height="120" id="past" role="img" aria-label="Earlier distribution"></canvas><figcaption id="ago">Start</figcaption></figure>
+            <figure><canvas width="120" height="120" id="now" role="img" aria-label="Current distribution"></canvas><figcaption>Now</figcaption></figure>
+          </div>
+          <p class="note">Bright tiles hold more matter.</p>
+          <dl>
+            <div><dt>Tile contrast</dt><dd id="contrast"></dd></div>
+            <div><dt>Redistribution</dt><dd id="change"></dd></div>
+          </dl>
+          <p class="note">Contrast rises as matter gathers. Redistribution tracks shifts between tiles, including drift.</p>
+        </section>
+        <section>
+          <h2>Inside the current</h2>
+          <dl>
+            <div><dt>Conducting units</dt><dd id="active"></dd></div>
+            <div><dt>Free units</dt><dd id="free"></dd></div>
+            <div><dt>Matter residual</dt><dd id="balance"></dd></div>
+            <div><dt>Firing sites now</dt><dd id="fires"></dd></div>
+            <div><dt>Rules present</dt><dd id="rules"></dd></div>
+            <div><dt>Rules copied</dt><dd id="captures"></dd></div>
+            <div><dt>Mutations</dt><dd id="changes"></dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2>Probe <span id="position"></span></h2>
+          <dl>
+            <div><dt>Matter / conducting</dt><dd id="stock"></dd></div>
+            <div><dt>Trail / wake</dt><dd id="fields"></dd></div>
+            <div><dt>Charge / recovery</dt><dd id="electric"></dd></div>
+          </dl>
+        </section>
+      </aside>
+      <section class="memory panel" aria-label="Keep a moment">
+        <div class="row"><button id="keep">Keep moment</button><button id="restore" disabled>Restore</button></div>
+        <p id="saved" class="note" role="status">Keep one moment in this tab to try another setting from the same state.</p>
+      </section>
+    </div>
+    <details>
+      <summary>How it works and what to try</summary>
+      <div class="notes">
+        <section><h2>Watch a route form</h2><p>Every unit moves. Conductors leave trails and charge the ground. Charged tracks carry pulses even briefly after a conductor leaves, unless you disable conduction across gaps. Pulses leave a slower blue wake. In Flow, follow the gold front through a green path. Switch to Matter only to see what stayed.</p></section>
+        <section><h2>Repeat a moment</h2><p>Keep a moment, turn off wake avoidance and advance 512 ticks. Restore and advance again. Compare where material gathers. Free units drift until they pick up a steering rule from a conductor sharing their site. Pulses can release them again. The total stays fixed. Light powers the movement.</p></section>
+        <section><h2>Read the maps</h2><p>Each tile covers 16 × 16 sites. Contrast is the standard deviation of tile counts divided by the mean. Redistribution is the fraction that would have to change tiles to match the new distribution. Both average over four grid offsets. The maps show one offset. A moving pattern can still settle into a repeat.</p></section>
+      </div>
+    </details>
+  </main>
+  <script type="module" src="/src/countercurrent/page.ts"></script>
+</body>
+</html>
