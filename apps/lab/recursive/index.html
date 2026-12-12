@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Recursive dynamics · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/recursive/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to experiments</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="row between">
+      <h1>Recursive dynamics</h1>
+      <button id="notes">Field notes</button>
+    </header>
+    <nav id="worlds" aria-label="Choose a world">
+      <a href="?world=paths"><canvas width="144" height="144"></canvas><span>Return Paths<small>Maintain a circuit</small></span></a>
+      <a href="?world=imprint"><canvas width="144" height="144"></canvas><span>Imprint<small>Pass on an order</small></span></a>
+      <a href="?world=cascade"><canvas width="144" height="144"></canvas><span>Cascade<small>Reuse a transformation</small></span></a>
+    </nav>
+    <p role="alert" id="failure" hidden></p>
+    <div id="bench">
+      <section class="stage" aria-label="Simulation">
+        <div class="row transport">
+          <button id="play">Play</button>
+          <button id="step">Step</button>
+          <button id="skip">+1,000</button>
+          <select aria-label="Target ticks per second" id="speed"></select>
+          <span class="tick">Tick <b id="tick">0</b></span>
+        </div>
+        <p class="row between paired note difference"><span id="since"></span><b id="different"></b></p>
+        <div class="fields">
+          <figure>
+            <figcaption id="originalName" class="original paired">A · Original</figcaption>
+            <canvas id="world" role="application" tabindex="0" aria-describedby="hint" aria-label="Original world. Move with the arrow keys and use the tool with Enter. Zoom with plus and minus."></canvas>
+          </figure>
+          <figure class="paired">
+            <figcaption class="control" id="controlName"></figcaption>
+            <canvas id="other" role="application" tabindex="0" aria-describedby="hint" aria-label="Comparison world. Move with the arrow keys and use the tool with Enter. Zoom with plus and minus."></canvas>
+          </figure>
+        </div>
+        <div class="row between under">
+          <select id="view" aria-label="View"></select>
+          <div id="zoom" class="row" role="group" aria-label="Zoom">
+            <button>1×</button><button>2×</button><button>4×</button>
+          </div>
+        </div>
+        <p class="note" id="legend"></p>
+      </section>
+      <aside class="panel controls">
+        <section>
+          <h2 id="question"></h2>
+          <p id="principle"></p>
+          <label id="choice">In world B
+            <select id="condition" aria-describedby="controlHint"></select>
+          </label>
+          <button id="fork">Compare from here</button>
+          <p id="controlHint" class="note"></p>
+        </section>
+        <section>
+          <h2>In your hand</h2>
+          <div id="tools" class="split"></div>
+          <p class="note" id="hint"></p>
+          <label class="check paired"><input type="checkbox" id="both" checked>Edit both worlds</label>
+        </section>
+        <form id="setup">
+          <h2 class="row between">Replay <span class="note" id="seedNow"></span></h2>
+          <label class="check"><input type="checkbox" id="mutate" checked>Allow mutations now</label>
+          <div class="row">
+            <label for="seed">Seed</label>
+            <input type="number" required id="seed" min="1" max="4294967295" step="1">
+            <button>Restart</button>
+          </div>
+          <button type="button" id="sample">Replay sample</button>
+          <a id="trial">Replay trial</a>
+          <a id="angles" href="?world=cascade&amp;trial=41" hidden>Balanced angles · seed 41 · 8,192 ticks</a>
+          <div class="split">
+            <button type="button" id="keep">Save moment</button>
+            <button type="button" id="restore" disabled>Restore</button>
+          </div>
+          <p id="saved" class="note" role="status"></p>
+        </form>
+      </aside>
+      <aside class="panel readings">
+        <section>
+          <h2 id="metric"></h2>
+          <div class="row between values"><strong class="original" id="a"></strong><strong class="control paired" id="b"></strong></div>
+          <svg id="history" viewBox="0 0 320 106" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 4H320 M0 53H320 M0 102H320" stroke="var(--line)"/>
+            <polyline id="trace" class="original"/><polyline id="against" class="control paired"/>
+          </svg>
+          <p class="row between note"><span id="scale"></span><span id="span"></span></p>
+          <table aria-label="World measurements" id="metrics"></table>
+        </section>
+        <section>
+          <h2 class="row between">Probe <span id="position"></span></h2>
+          <table aria-label="Site measurements" id="probe"></table>
+        </section>
+      </aside>
+    </div>
+    <dialog id="guide" aria-labelledby="title">
+      <h2 id="title">What survives a change of parts?</h2>
+      <p>In <a href="/resonance/">Resonance</a> the pulses kept moving. In <a href="/countercurrent/?late">Countercurrent</a> the landscape kept moving too. Both could still settle into a familiar pattern.</p>
+      <p>Try a different test. Let a pattern form, then choose <b>Compare from here</b>. The copy starts with the same material and history. Choose a change for B before you split. Both worlds advance together. Watch which differences outlast the original parts.</p>
+      <p><b>Return Paths</b> asks who pays for a circuit. <b>Imprint</b> asks how much order a tiny contact can pass on. <b>Cascade</b> asks whether the result of one computation can become part of the next.</p>
+      <p>Use the arrow keys to move the probe, Enter to apply a tool and + or − to zoom. To isolate an edit, pick <b>Same rules</b> before comparing. Edit one canvas and watch for a difference in the pattern. The difference count ignores charge, age and travelling signals.</p>
+      <p>Restart uses the seed and the current mutation setting. It clears all edits. Save a moment to keep the exact state after edits or changes to mutation. Replay trial runs the first comparison with mutations from tick zero on seed 11. In Cascade, the balanced trial gives A both directions of turn. Sample returns to the original rules. The previews show runs from the default seeds. Switching worlds keeps each run in this tab. Reloading clears them.</p>
+      <form method="dialog"><button>Back to the lab</button></form>
+    </dialog>
+  </main>
+  <script type="module" src="/src/recursive/page.ts"></script>
+</body>
+</html>

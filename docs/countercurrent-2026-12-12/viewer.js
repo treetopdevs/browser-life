@@ -1,0 +1,84 @@
+// Run this via playwright-cli on an open /countercurrent/ page.
+async page => {
+  const check = (ok, name) => { if (!ok) throw Error(name); };
+  const click = name => page.getByRole("button", { name, exact: true }).click();
+  const read = id => page.locator("#" + id).textContent();
+  const count = async id => Number((await read(id)).replaceAll(",", ""));
+  const tick = () => count("tick");
+  const world = page.getByRole("application");
+  const state = () => page.evaluate(() => [document.querySelector(".readings").textContent,
+    ...[...document.querySelectorAll("canvas")].map(c => c.toDataURL())].join("|"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(new URL("/countercurrent/",page.url()).href);
+  await page.getByRole("button", { name: "Play", exact: true }).waitFor();
+  check(await tick() === 0, "reduced motion starts paused");
+  await click("Play");
+  await page.waitForFunction(() => document.querySelector("#tick").textContent !== "0");
+  await click("Pause");
+  const paused = await tick();
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
+  check(await tick() === paused && paused > 0, "pause");
+  await click("Step");
+  check(await tick() === paused+1, "step");
+  await click("Restart world");
+  await click("+512");
+  check(await tick() === 512 && await read("play") === "Play", "skip");
+  await click("Keep moment");
+  const saved = await state();
+  await click("+512");
+  const future = await state();
+  await click("Restore");
+  check(await state() === saved, "restores physical and observer state");
+  await page.getByLabel("Avoid the wake").uncheck();
+  check((await read("current")).includes("Trail only"), "live steering");
+  await click("+512");
+  check(await state() !== future, "fork diverges");
+  await click("Restore");
+  check(await page.getByLabel("Avoid the wake").isChecked(), "restore steering");
+  await click("+512");
+  check(await state() === future, "future replays exactly");
+  await click("Draw wake");
+  await world.press("Enter");
+  check((await read("fields")).endsWith("4800"), "wake");
+  await click("Draw trail");
+  await world.press("Enter");
+  check(await read("fields") === "3200 / 4800", "trail");
+  await click("Clear fields");
+  await world.press("Enter");
+  check(await read("fields") === "0 / 0" && await read("electric") === "0 / 0", "clear");
+  await click("Spark");
+  await world.click();
+  check((await read("action")).includes("Spark"), "spark");
+  await click("Inspect");
+  const [x, y] = (await read("position")).match(/\d+/g).map(Number);
+  await world.press("ArrowRight");
+  check(await read("position") === "(" + (x+1) + ", " + y + ")", "probe");
+  for (const z of ["4×","2×","1×"]) await click(z);
+  for (const label of ["Matter only","Electric fronts","Trail","Wake","Steering traits","Flow"])
+    await page.getByRole("combobox",{name:"View"}).selectOption({label});
+  await page.getByLabel("Seed", {exact:true}).fill("11");
+  await page.getByLabel("Matter units").fill("3000");
+  await page.getByLabel("Starting positions").selectOption("centre");
+  await page.getByLabel("Conduct across gaps").uncheck();
+  await page.getByLabel("Allow mutations").uncheck();
+  check((await read("current")).includes("Seed 1 ·"), "pending edits");
+  await click("Apply and restart");
+  check(await tick() === 0 && await count("captures") === 0, "reset counters");
+  check((await read("current")).includes("Fixed traits · Gaps off"), "settings");
+  await click("+512");
+  check(await count("balance") === 0 && await count("changes") === 0, "controls");
+  check(await count("active") + await count("free") === 3000, "new budget");
+  for (const width of [320,375,414,768,1024,1051,1280,1440]) {
+    await page.setViewportSize({width,height:1100});
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "overflow " + width);
+  }
+  await click("Open tick 594,372");
+  await page.waitForFunction(() => document.querySelector("#tick").textContent === "594,372");
+  check(await count("active") === 4109 && await read("change") === "75.5%", "saved replay");
+  check(await read("play") === "Play", "sample is paused");
+  await click("Step");
+  check(await tick() === 594373, "sample is live");
+  await click("Restore");
+  check(await state() === saved, "sample preserves kept moment");
+  return "Countercurrent viewer passed";
+}

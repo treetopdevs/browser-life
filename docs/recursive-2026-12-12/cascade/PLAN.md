@@ -1,0 +1,31 @@
+# Cascade · can a successful route become a new operation?
+
+12 December 2026 · Exploratory design. The [council proposal](../council/novelty.md) draws on [Görnerup and Crutchfield](https://arxiv.org/abs/0704.3771) and [Crutchfield and Piantadosi](https://csc.ucdavis.edu/~cmg/compmech/pubs/ss.htm). A route through two local transformations may leave its exact combined behaviour on a third tile. The result can become an input to the same rule. No group, hierarchy or success score appears in the dynamics.
+
+## Proposal
+
+Each site on a periodic square grid holds one permanent material tile with a small input-to-output table. Entries may block. Adjacent tiles A and B can send a signal through both, in order. Light supplies a finite local budget to write the resulting table C(x) = B(A(x)) onto the target. A successful transfer spends that budget even when the rule is unchanged. Use simultaneous reads, keyed integer random draws and a local recovery interval. Permit rare bounded edits during writes. Keep material constant. Allow field inspections and local disruptions.
+
+Considered alternatives include pure permutations, where every contact succeeds and blind mixing is likely, and the Echo proposal, where a table of recently used input pairs might simply make cheap operations alternate. Try partial functions first. Partial functions can shrink toward one channel or stall. During exploratory tuning on seeds 1 and 2 choose the simplest setting that keeps visible spatial organisation and observable reuse. Record the failure modes.
+
+## Comparison
+
+* Control uses the identical eligibility and payment but imprints one of the two inputs. Starts and random proposals are paired. Subsequent opportunities may diverge.
+* Require changed products to differ from both inputs and to be reused in a further changed product, without mutation on either write. Count distinct functions rebuilt by different ordered input pairs. These are mechanical tests. Cycling in a finite repertoire can pass both.
+* Freeze selected settings before the exploratory comparison on fresh seeds 11, 23 and 37. Compare both rules with and without mutations. Preselect ticks 2,048 and 8,192 and a longer default run. Record activity, diversity and reuse with losses or freezes retained.
+* In a separate causal fork, clear a local patch and compare recovery of previously present behaviours against the same loss with surrounding tables spatially scrambled. Pair a no-edit run. Check whether particular behaviours return through clean synthesis, whether recovered products do further work, and how much recovery also occurs in the scrambled case. A positive result would still need controls for generic background frequencies and repeated reconstruction over generations.
+
+The viewer and headless runner use the same integer kernel. Tests cover composition order, no-pay failures, equal immediate control costs, synchrony, counter semantics, replay, bounds and edits. Obtain read-only Sol 6.1 High reviews after this plan and before committing.
+
+## Answering the plan review · pre-comparison decisions
+
+On the two development seeds, random adjacent updates could freeze, a homogeneous start of pass-through discs often spread without ever producing a new function, and weakly excited random tables could vanish after wear. Keep the small founding patches, initialise some translating sites at their rims, and use a three-tick firing window. These choices encourage accessible domains. They make spontaneous origin of the initial domains impossible to claim.
+
+* Use 96 × 96 permanent tiles. A mark is one of 16 directed links among four colours. Every marked table has exactly one supported input and one output, hence 75% blocked inputs by design. A blank has none. A product A→B followed by B→C gives A→C. This restriction gives a hard ceiling on functional novelty.
+* A target chooses a cardinal neighbour and an adjacent diagonal on the same side, randomly ordered. Only this pair can propose. They must match. A write needs 10 recovery ticks after the last pulse and a donor pulse in the past three ticks or a spontaneous 1/512 light draw. The cooldown counts completed ticks. An unused mark fades after 180 quiet ticks. A successful write resets the budget even for a refresh. Use an independent 1/256 chance of changing one endpoint on a write when mutations are on.
+* Count a changed output distinct from both inputs only on a mutation-free event. It qualifies for reuse only at the actual tile before its next write or erasure, including a use on the tick of replacement since all reads precede writes. A further changed non-donor output counts once even if both donors qualify. Track distinct intermediate colours used per output for exact compositional builds. These are mechanism checks. Copy alone cannot produce clean non-donor outputs. Add a headless random-output control that retains the first input colour and draws the output uniformly, preserving a one-input, one-output table. Compare activity, spatial agreement, diversity, occupancy and recovery across arms.
+* At tick 2,048 fork each run. Clear a fixed central radius-eight disc of marks without changing the budget. A second fork also permutes the surviving marks in the surrounding radius-sixteen annulus without moving timers or blanks. Compare original-site recovery of prior marks after 128 ticks with the untouched branch. Use the same detector on eligible former sites in all arms. Check against frequency-only expected agreement. These tiles do not define an individual.
+
+## Post-comparison amendment · donor angle
+
+The Sol review identified a discrepancy with the plan. The first implementation paired a cardinal with a diagonal 45° or 135° clockwise from it. Thus half the donor pairs were on opposite sides of the target. Both were still immediate neighbours of that target. Enforcing the proposed 45° in either direction produced much more uniform fields. We kept the mixed angles for the viewer, tested both geometries explicitly, and added the planned geometry as the sameSide comparison with mutations. This decision used the comparison seeds, so they are no longer independent validation. The mixed-angle variant has a directional bias. A future test should separate angle from handedness.

@@ -1,0 +1,17 @@
+# Closure · can a path pay for its own repair?
+
+The earlier [droplets](../../oligomer-2026-11-20/PHASE-B1.md) already split and copy local traits. [Countercurrent](../../countercurrent-2026-12-12/RESULTS.md) keeps matter moving. I would now ask which parts **need** the other parts to stay functional.
+
+[Montévil and Mossio (2015)](https://montevil.org/publications/articles/2015-mm-organisation-closure-constraints/) describe constraints that outlast the processes they channel and depend on one another for their maintenance. [Hordijk, Steel and Kauffman (2012)](https://arxiv.org/abs/1205.0584) show how autocatalytic sets can contain smaller autocatalytic subsets. These ideas suggest a distinction worth testing. Two self-sufficient groups might simply touch. They could instead acquire reciprocal dependencies until neither can sustain the combined behaviour alone. Nesting by itself cannot establish that transition.
+
+## First choice · Return Paths
+
+A fragile prism turns an incoming pulse left or right. Each pulse carries the last prism's mark. Only a complementary mark lets a prism use local light to renew its durability. The outgoing pulse bears this prism's mark. Spare durability can fund a branch by binding a mobile unit of matter and copying a local turn and mark with occasional variation. Wear returns that matter. Limit pulse range, include a recovery interval and let only recently maintained prisms supply extra pulses. A finite start can go dark. No scoring rule detects a loop.
+
+The same pulse can leave one circuit, maintain part of a neighbouring circuit and return through a different branch. No change of particle type or prescribed tier is needed. Observe actual renewal events as directed edges from the previous prism. Look for persistent, spatially separated sets with paths both ways, then fork a run. Mask renewal from one direction across their interface while preserving pulse passage. Compare with a similarly busy internal mask, an intact replay and the reverse mask. Measure each side's fraction of renewed material after its old durability expires. Two-way loss with restoration on reconnection is evidence of coupled maintenance. Reconstruction after separation and replacement would be a further test of inheritance.
+
+The easy attractors are tiny rings and an indiscriminate dense mesh. Report the distribution of circuit spans and losses after intervention, even if only the tiny rings work. [McMullin and Varela (1997)](https://sfi-edu.s3.amazonaws.com/sfi-edu/production/uploads/sfi-com/dev/uploads/filer/96/ed/96edeaea-bdb5-44c4-a36c-40d8e6b29c9d/97-02-012.pdf) traced successful membrane behaviour in an earlier model to an undocumented bonding restriction. Treat any imposed minimum cycle size as an experimental intervention.
+
+## Alternative · Pressure chambers
+
+Mobile grains diffuse. A wall binds a grain on its downstream side only when neighbouring pressure differs. A crossing dissipates pressure and repeated flow erodes the narrowest passage. Light charges grains in open space. Any new wall changes the local pressure that sustains other walls. Several chambers can feed the same passage under identical rules. Look for shared boundaries whose removal collapses repair in two distant regions while an equal-mass cut elsewhere leaves them intact. Replay the pre-cut flow to test whether the pressure change explains the loss. The main risks are a stationary maze and immediate pressure equalisation. I prefer Return Paths because a particular repair payment can be traced to a specific sender.

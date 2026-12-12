@@ -1,0 +1,117 @@
+@import "../chrome.css";
+
+main { padding-block: 22px 40px; font-size: 14px; line-height: 1.45; }
+h1, h2, p, figure { margin: 0; }
+h1 { font-size: clamp(25px, 3vw, 40px); font-weight: 800; letter-spacing: -.045em; line-height: 1.08; }
+h2 { font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }
+.row { display: flex; gap: 8px; align-items: center; }
+.between { justify-content: space-between; }
+#worlds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 22px; }
+#worlds a { display: flex; align-items: center; gap: 14px; background: var(--surface); border-radius: var(--radius-lg);
+  padding: 10px; color: inherit; text-decoration: none; border: 1px solid var(--line);
+  font-weight: 700; font-size: 19px; letter-spacing: -.02em; line-height: 1.3; }
+#worlds a:hover { border-color: var(--control-line); }
+#worlds a[aria-current] { background: var(--sun); border-color: transparent; color: var(--accent-ink); }
+#worlds small { display: block; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+#worlds canvas { width: 62px; height: 62px; border-radius: var(--radius); background: var(--field); }
+#bench { display: grid; grid-template-columns: minmax(244px,1fr) minmax(0,2.45fr) minmax(265px,1.12fr); gap: 18px; align-items: start; }
+.stage { grid-row: 1; grid-column: 2; min-width: 0; }
+.controls { grid-row: 1; grid-column: 1; }
+.panel, dialog { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--text); }
+.panel > * { padding: 16px; min-width: 0; }
+.panel > * + * { border-top: 1px solid var(--line); }
+.controls > * { display: grid; gap: 10px; align-content: start; }
+.note, #principle { color: var(--muted); }
+.note { font-size: 13px; }
+button, input, select { min-height: 37px; min-width: 0; font-size: 14px; padding: 7px 10px; border-radius: var(--radius); border: 1px solid var(--control-line); background: var(--surface); }
+button, select, .check { cursor: pointer; }
+button { font-weight: 600; line-height: 1.2; border-color: transparent; background: var(--raised); touch-action: manipulation; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+button[aria-pressed="true"], #play, #fork, dialog button { background: var(--sun); color: var(--accent-ink); }
+#play.running { background: var(--life-fill); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+#play { min-width: 72px; }
+#skip { min-width: 72px; }
+#zoom { gap: 4px; }
+#zoom button { min-width: 40px; }
+#view { max-width: 100%; }
+#trial, #angles { color: var(--success); font-size: 13px; text-underline-offset: 3px; }
+#choice { display: grid; gap: 5px; font-weight: 500; }
+#condition { width: 100%; font-weight: 400; }
+.difference { margin: 0 0 9px; flex-wrap: wrap; }
+#seed { flex: 1; width: 25%; }
+#notes { flex: none; }
+#fork { min-height: 41px; }
+.transport, .under { flex-wrap: wrap; }
+.transport { margin-bottom: 12px; }
+.under { margin: 12px 0 8px; }
+.tick, td, strong, #position { font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tick { margin-left: auto; color: var(--muted); }
+.tick b { color: var(--text); }
+.fields { display: grid; gap: 12px; }
+figure { min-width: 0; }
+figure canvas { display: block; width: 100%; aspect-ratio: 1; height: auto; background: var(--field); border-radius: var(--radius-lg); cursor: crosshair; touch-action: pan-y pinch-zoom; }
+figure canvas.paint { touch-action: none; }
+figcaption { font-weight: 600; margin-bottom: 6px; }
+.split { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.split button { padding-inline: 5px; }
+#tools button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.check { min-height: 24px; display: flex; align-items: center; gap: 7px; }
+.check input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--text); }
+.original { color: var(--success); }
+.control { color: var(--nutrient); }
+strong { font-size: clamp(17px,1.6vw,22px); overflow-wrap: anywhere; }
+#history { width: 100%; height: 90px; display: block; margin-top: 6px; }
+polyline { stroke: currentColor; stroke-width: 2; fill: none; vector-effect: non-scaling-stroke; }
+#against { stroke-dasharray: 5 3; }
+.values { margin-top: 7px; flex-wrap: wrap; }
+table { width: 100%; border-spacing: 0 9px; margin: 5px 0 -9px; line-height: 1.3; }
+th, td { padding: 0; text-align: right; overflow-wrap: anywhere; }
+.comparing #probe td { width: 32%; }
+tbody th { text-align: left; font-weight: 400; font-size: 13px; color: var(--muted); }
+td { padding-left: 6px; font-weight: 600; max-width: 8em; }
+#failure { background: var(--error-fill); color: var(--error); padding: 16px; }
+#bench:not(.comparing) .paired { display: none; }
+.comparing .stage { grid-column: 1 / 3; }
+.comparing .fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.comparing .controls { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.comparing .controls > * + * { border-top: 0; border-left: 1px solid var(--line); }
+dialog { max-width: min(92vw, 510px); padding: 24px; font-size: 15px; }
+dialog::backdrop { background: #0007; }
+dialog p, dialog form { margin-top: 14px; }
+dialog a { color: var(--success); }
+@media (max-width: 1050px) {
+  #bench { grid-template-columns: minmax(0,1fr) 267px; gap: 14px; }
+  .stage, .comparing .stage { grid-column: 1; }
+  .controls { grid-column: 2; }
+  .readings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .readings section + section { border-top: 0; border-left: 1px solid var(--line); }
+  .comparing .stage { grid-column: 1 / -1; }
+  .comparing .controls { grid-column: 1; display: block; }
+  .comparing .controls > * + * { border-left: 0; border-top: 1px solid var(--line); }
+  .comparing .readings { display: block; grid-column: 2; }
+  .comparing .readings section + section { border-left: 0; border-top: 1px solid var(--line); }
+  #worlds { gap: 8px; }
+  #worlds a { font-size: 17px; gap: 9px; }
+  #worlds small { font-size: 12px; }
+}
+@media (max-width: 760px) {
+  #bench, .readings { display: flex; flex-direction: column; align-items: stretch; }
+  .readings section + section { border-left: 0; border-top: 1px solid var(--line); }
+  #worlds { margin: 14px 0; }
+  #worlds a { flex-direction: column; padding: 6px; text-align: center; font-size: clamp(12px,3.3vw,16px); gap: 5px; }
+  #worlds small { display: none; }
+  #worlds canvas { width: 100%; height: 54px; object-fit: cover; }
+  #notes { font-size: 12px; }
+  .row { gap: 6px; }
+  .tick { font-size: 12px; }
+  .transport > :is(select,button) { padding-inline: 5px; min-width: 0; font-size: 13px; }
+  .transport { row-gap: 8px; }
+  .comparing .fields { gap: 6px; font-size: 12px; }
+  figure canvas { border-radius: var(--radius); }
+}
+@media (max-width: 390px) {
+  #worlds a { padding-inline: 2px; font-size: 11px; }
+  .tick { flex-basis: 100%; text-align: right; }
+}
