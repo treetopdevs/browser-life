@@ -4,7 +4,7 @@
 
 ## Observations
 
-See the [design](PLAN.md), [seed records](runs.jsonl) and [script](survey.ts). Reproduce from the repository root with `deno run --no-lock docs/recursive-2026-12-12/cascade/survey.ts`. Each of the three rules ran on seeds 11, 23 and 37 with and without mutations. We added the snapshot at 512 after observing loss of all random-output marks by 2,048. Treat all comparisons as exploratory.
+See the [design](PLAN.md), [seed records](runs.jsonl) and [script](survey.ts). Reproduce from the repository root with `deno run --no-lock docs/recursive-2026-12-12/cascade/survey.ts`. Composition, copying and random output ran on seeds 11, 23 and 37 with and without mutations. We added the snapshot at 512 after observing loss of all random-output marks by 2,048. Treat all comparisons as exploratory.
 
 At tick 8,192 the table shows mean marked sites out of 9,216, distinct routes per seed, and pooled percentages of marked routes that pass their input through and of occupied edge-neighbours that agree. Changes and clean reuse events are pooled totals over the trailing 512 ticks. Changes count writes that alter the rule, including writes to a blank. Fading is tracked separately.
 
@@ -22,7 +22,7 @@ At tick 8,192 the table shows mean marked sites out of 9,216, distinct routes pe
 
 A clean product must change the target, differ from both donors and avoid mutation on that write. A reuse event requires at least one donor whose last write was such a product. The random arm applies the same test to arbitrary outputs. Copying alone cannot pass it. Copy controls the cost of an individual opportunity, and cannot isolate reuse from the ability to generate new maps. Uniform output draws preserve one supported channel per mark but rapidly lose compatibility. In the first 512 ticks with mutation the random arm produced 1,840 reuse events versus 439 under composition, despite ending that window with only 13, 1 and 0 marked sites. A high reuse count on its own is a poor proxy for durable organisation. No arm can evolve broader maps. Every marked tile blocks 75% of inputs and every blank blocks all inputs. The fraction blocked across the world is 1 − marked / 36,864.
 
-On the longer mutating seed 1 run, 7,091 tiles remained marked at tick 65,536. All 16 routes were present, all had been built through multiple intermediate colours, and 219 of the last 3,592 clean products involved reuse in the final 512 ticks. The cumulative “Built two ways” counter can saturate and remain high after collapse.
+On the longer mutating seed 1 run, 7,091 tiles remained marked at tick 65,536. All 16 routes were present, all had been built through multiple intermediate colours, and 219 of the last 3,592 clean products involved reuse in the final 512 ticks. The cumulative count of routes built two ways can saturate and remain high after collapse.
 
 ## Does a local pattern rebuild?
 
@@ -31,3 +31,7 @@ At tick 2,048 we removed marks on a central disc, preserving timers. After 128 t
 As an additional check, we searched the following 128 ticks for the first reuse with a nearby same-rule comparison donor of equal available charge. Selectively erasing the actual donor prevented that write in each mutating composition run. Erasing its nearby counterpart left the write intact. After 32 ticks local mismatches against the untouched branch were 0, 38 and 5 for the targeted edit versus 1, 0 and 1 for the nearby edit. Selection on a known successful event makes the immediate effect expected. One intervention per seed cannot establish a persistent collective. The unmutated results suggest the mechanism depends on a supply of new variation to escape repeated simple routes.
 
 The observer moves provenance with shuffled marks but leaves timers fixed. “Further” counts events in which a formerly marked position currently carrying its original rule as a clean product is used by a new clean product. For the intact branch this can include survivors. All state updates are simultaneous integer operations on permanent tiles. Light changes energy availability and erasure changes only the markings, leaving all material slots in place.
+
+## Follow-up
+
+[Balancing the turns across six new seeds](ANGLES.md) reproduced the lower pass-through fraction when wide angles were available. The earlier choice of default stays fixed.

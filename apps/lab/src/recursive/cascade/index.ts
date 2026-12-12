@@ -8,7 +8,7 @@ import {
   index,
   label,
   names,
-  pair,
+  donors,
   SIDE,
   SIZE,
   step,
@@ -20,10 +20,9 @@ const colours = ["#ffbd70", "#5effba", "#cf9dff", "#92e4ff"];
 const layers = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>();
 
 // Decode at an interior site to avoid wrapped coordinate differences.
-// The high bit only changes the order of the two donors.
-const forks = Array.from({ length: 8 }, (_, key) => {
-  const donors = pair(index(1, 1), key);
-  const cardinal = donors >>> 16, diagonal = donors & 65535;
+const forks = Array.from({ length: 16 }, (_, key) => {
+  const packed = donors(index(1, 1), key);
+  const cardinal = packed >>> 16, diagonal = packed & 65535;
   return {
     x1: cardinal % SIDE - 1,
     y1: Math.floor(cardinal / SIDE) - 1,
@@ -82,7 +81,7 @@ function draw(ctx: CanvasRenderingContext2D, w: World, view: number) {
       ctx.fillRect(x + 0.04, y - 0.25, 0.34, 0.5);
     } else if (view === 0 && age[i] < 4 && entry[i] < 16) {
       // Two arms indicate the supplying side and diagonal.
-      const { x1, y1, x2, y2 } = forks[entry[i] & 7];
+      const { x1, y1, x2, y2 } = forks[entry[i]];
       ctx.strokeStyle = age[i] === 0 ? "#fff9d4" : colours[a & 3];
       ctx.globalAlpha = 1 - age[i] / 4;
       ctx.lineWidth = 0.25;
@@ -104,13 +103,33 @@ function draw(ctx: CanvasRenderingContext2D, w: World, view: number) {
 
 export const experiment: Experiment<World> = {
   name: "Cascade",
+  pattern: w => w.current.table,
   question: "Can a route become a shortcut that other routes use?",
   principle:
     "A tile can learn two neighbours’ combined operation. Amber to jade followed by jade to ice becomes amber to ice, ready to join another route.",
-  control: {
-    label: "Copy one donor",
-    hint: "Spend the same charge on a matching pair and keep just one input rule.",
-  },
+  controls: [
+    {
+      label: "Same-side donors",
+      hint: "Keep the same operation but take both inputs from one side. Watch the share of tiles that pass a colour through unchanged.",
+      advance: (w, mutate) => step(w, { control: false, sameSide: true, mutate }),
+    },
+    {
+      label: "Balanced angles",
+      followUp: true,
+      hint: "Keep the wide and narrow angles. Let both occur clockwise or anticlockwise.",
+      advance: (w, mutate) => step(w, { control: false, balanced: true, mutate }),
+    },
+    {
+      label: "Copy one donor",
+      hint: "Spend the same charge on a matching pair and keep one input rule. B cannot add reuse events.",
+      advance: (w, mutate) => step(w, { control: true, mutate }),
+    },
+    {
+      label: "Random output",
+      hint: "Keep the first input and choose a random output colour. A chance match can count as reuse.",
+      advance: (w, mutate) => step(w, { control: false, randomOutput: true, mutate }),
+    },
+  ],
   seed: 1,
   speed: 45,
   sample: 560,
@@ -144,13 +163,18 @@ export const experiment: Experiment<World> = {
   draw,
   read(w) {
     const types = new Uint8Array(16);
-    for (const a of w.current.table) if (a !== BLANK) types[a] = 1;
+    let pass = 0;
+    for (const a of w.current.table) {
+      if (a === BLANK) continue;
+      types[a] = 1;
+      if ((a >> 2) === (a & 3)) pass++;
+    }
     return [
       ["Changes this tick", w.last.changes],
       ["Marked tiles", w.marked],
       ["Distinct rules", types.reduce((n, x) => n + x, 0)],
-      ["Built two ways", w.via.filter((mask) => mask & (mask - 1)).length],
-      ["Reuse events", w.totals.reused],
+      ["Pass-through", w.marked ? Math.round(100 * pass / w.marked) + "%" : "—"],
+      ["Total reuses", w.totals.reused],
     ];
   },
   probe(w, x, y) {
@@ -159,7 +183,7 @@ export const experiment: Experiment<World> = {
     return [
       ["Rule", label(a)],
       ["Last imprint", ["Other", "Distinct product", "Used product"][w.current.origin[i]]],
-      ["Built via", ways.join(", ") || "—"],
+      ["Ever built via", ways.join(", ") || "—"],
       ["Charge", Math.min(w.current.age[i], COST) + " / " + COST],
     ];
   },

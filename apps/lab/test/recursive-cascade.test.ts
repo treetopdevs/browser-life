@@ -7,6 +7,7 @@ import {
   compose,
   COST,
   create,
+  donors,
   edit,
   erase,
   FADE,
@@ -131,4 +132,25 @@ it("keeps the planned neighbouring pair separate from the mixed-angle variant", 
       expect(pair(index(5, 5), k | 8, sameSide)).toBe((b << 16) | a);
     }
   }
+});
+
+it("samples all four diagonals with balanced turns and records the actual geometry", () => {
+  const i = index(5, 5);
+  for (let d = 0; d < 4; d++) {
+    const choices = [d, d | 4, d | 65536, d | 65540];
+    const diagonals = choices.map(k => pair(i, k, false, true) & 65535);
+    expect(new Set(diagonals)).toEqual(new Set([index(4,4), index(4,6), index(6,4), index(6,6)]));
+  }
+  const w = create(11);
+  let writes = 0;
+  for (const arm of [{}, { sameSide: true }, { balanced: true }]) {
+    step(w, { ...mode, ...arm });
+    for (let j = 0; j < SIZE; j++) {
+      if (w.current.age[j] > 0) continue;
+      const k = mix(clockKey(w.seed, w.tick) ^ j);
+      expect(donors(j, w.current.entry[j], !!(k & 8))).toBe(pair(j, k, arm.sameSide, arm.balanced));
+      writes++;
+    }
+  }
+  expect(writes).toBeGreaterThan(0);
 });

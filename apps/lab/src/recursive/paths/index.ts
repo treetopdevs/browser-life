@@ -95,13 +95,22 @@ function draw(ctx: CanvasRenderingContext2D, w: World, view: number) {
 
 export const experiment: Experiment<World> = {
   name: "Return Paths",
+  pattern: w => w.rule,
   question: "Can two circuits keep each other in existence?",
   principle:
     "Prisms turn light and wear out. A flash bearing the other colour can repair a prism and carry its steering rule into loose matter.",
-  control: {
-    label: "Accept both colours",
-    hint: "Allow any unmuted flash to repair. More repair can also cause overload.",
-  },
+  controls: [
+    {
+      label: "Random repair",
+      hint: "Ignore colours and pay on a coin toss. Can similar repair rates sustain different circuits?",
+      advance: (w, mutate) => step(w, { control: false, lottery: true, mutate }),
+    },
+    {
+      label: "Accept both colours",
+      hint: "Allow any unmuted flash to repair. More repair can also cause overload.",
+      advance: (w, mutate) => step(w, { control: true, mutate }),
+    },
+  ],
   seed: 1,
   speed: 24,
   sample: 640,

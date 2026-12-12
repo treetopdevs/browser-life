@@ -91,18 +91,26 @@ export function create(seed: number) {
   };
 }
 export type World = ReturnType<typeof create>;
-export type Conditions = Switches & { randomOutput?: boolean; sameSide?: boolean };
+export type Conditions = Switches & { randomOutput?: boolean; sameSide?: boolean; balanced?: boolean };
 
 // Select exactly one pair before inspecting their marks. The proposal schedule
 // is identical across experimental arms even after histories diverge.
-export function pair(i: number, key: number, sameSide = false) {
-  const d = key & 3;
-  const cardinal = geometry[8 * i + d];
-  // Default forks turn 45° or 135° clockwise from the cardinal. The
-  // planned same-side arm turns 45° clockwise or counterclockwise.
-  const turn = (key >>> 2) & 1;
-  const diagonal = geometry[8 * i + 4 + ((d + (sameSide ? -turn : turn)) & 3)];
-  return key & 8 ? (diagonal << 16) | cardinal : (cardinal << 16) | diagonal;
+// Encode the supplying cardinal and diagonal in four bits for the observer.
+// The extra direction draw for balanced comes from outside the light gate.
+function forkCode(key: number, sameSide = false, balanced = false) {
+  const d = key & 3, turn = (key >>> 2) & 1;
+  const offset = sameSide ? -turn : balanced && (key & 0x10000) ? -1 - turn : turn;
+  return d | (((d + offset) & 3) << 2);
+}
+
+export function donors(i: number, entry: number, reversed = false) {
+  const cardinal = geometry[8 * i + (entry & 3)];
+  const diagonal = geometry[8 * i + 4 + (entry >> 2)];
+  return reversed ? (diagonal << 16) | cardinal : (cardinal << 16) | diagonal;
+}
+
+export function pair(i: number, key: number, sameSide = false, balanced = false) {
+  return donors(i, forkCode(key, sameSide, balanced), !!(key & 8));
 }
 
 export function clockKey(seed: number, tick: number) {
@@ -116,7 +124,8 @@ export function step(w: World, switches: Conditions) {
   let marked = 0, writes = 0, changes = 0, products = 0, reused = 0;
   for (let i = 0; i < SIZE; i++) {
     const k = mix(clock ^ i);
-    const parents = pair(i, k, switches.sameSide);
+    const fork = forkCode(k, switches.sameSide, switches.balanced);
+    const parents = donors(i, fork, !!(k & 8));
     const p = parents >>> 16, q = parents & 65535;
     const a = table[p], b = table[q];
     const result = compose(a, b);
@@ -156,7 +165,9 @@ export function step(w: World, switches: Conditions) {
     next.table[i] = out;
     next.age[i] = 0;
     next.origin[i] = witness;
-    next.entry[i] = k & 15;
+    // Keep the geometry of this particular write across a later fork.
+    // Donor order has no effect on the two arms drawn by the observer.
+    next.entry[i] = fork;
     marked++;
     writes++;
     if (changed) changes++;

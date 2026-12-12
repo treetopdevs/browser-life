@@ -144,7 +144,7 @@ export function step(w: World, switches: Switches) {
     }
     totals.hits++;
     rest[i] = REST;
-    // The additional headless comparison ignores the two marks and pays on a fair coin.
+    // The additional comparison ignores the two marks and pays on a fair coin.
     if (
       !switches.control && (switches.lottery ? (mix(key ^ 0x5e862a75) & 1) === 0 : (beam & MARK) === stamp)
     ) continue;

@@ -59,13 +59,17 @@ function draw(ctx: CanvasRenderingContext2D, w: World, view: number) {
 
 export const experiment: Experiment<World> = {
   name: "Imprint",
+  pattern: w => w.mark,
   question: "Can a line of marks pass on its order when only two marks can copy at once?",
   principle:
     "Neighbours one step apart on the colour wheel print paired colours into a fresh row. Two steps in the same direction restore the original colours. A span needs four marks in order, including at least three colours.",
-  control: {
-    label: "Reverse half the pairs",
-    hint: "Swap the two new marks on a coin toss after each contact wins. The current cost stays the same.",
-  },
+  controls: [
+    {
+      label: "Reverse half the pairs",
+      hint: "Swap the two new marks on a coin toss after each contact wins. The current cost stays the same.",
+      advance: (w, mutate) => step(w, { control: true, mutate }),
+    },
+  ],
   views: [
     {
       label: "Colour fronts",
